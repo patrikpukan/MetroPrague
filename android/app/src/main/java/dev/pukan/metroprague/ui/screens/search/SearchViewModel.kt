@@ -87,6 +87,7 @@ class SearchViewModel @Inject constructor(
                 ) { stations, board, favorites ->
                     val station = stations.firstOrNull { it.id == stationId }
                         ?: return@combine null
+                    val now = Instant.now(clock)
                     DirectionSheetUiState(
                         stationName = station.name,
                         stationId = station.id,
@@ -101,7 +102,7 @@ class SearchViewModel @Inject constructor(
                                 } else if (board.isUnavailable) {
                                     DepartureDisplay.Unavailable
                                 } else {
-                                    nextDeparture.toDisplay(Instant.now(clock), clock.zone)
+                                    nextDeparture.toDisplay(now, clock.zone)
                                 },
                                 destinationName = nextDeparture?.headsign ?: direction.terminusName,
                                 isFavorite = FavoriteKey(

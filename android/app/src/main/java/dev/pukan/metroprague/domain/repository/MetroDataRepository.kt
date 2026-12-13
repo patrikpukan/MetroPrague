@@ -18,4 +18,5 @@ data class MetroDataStatus(
 interface MetroDataRepository {
     val status: Flow<MetroDataStatus>
     suspend fun reload()
+    suspend fun refreshStations(stationIds: Set<String>) = Unit
 }

@@ -10,16 +10,21 @@ import dev.pukan.metroprague.domain.model.directionsAt
 import dev.pukan.metroprague.domain.model.forDirection
 import dev.pukan.metroprague.domain.repository.DepartureRepository
 import dev.pukan.metroprague.domain.repository.FavoritesRepository
+import dev.pukan.metroprague.domain.repository.MetroDataRepository
 import dev.pukan.metroprague.domain.repository.StationRepository
 import dev.pukan.metroprague.ui.model.DepartureDisplay
 import dev.pukan.metroprague.ui.model.toDisplay
+import dev.pukan.metroprague.ui.model.toFollowingDisplay
 import java.time.Clock
 import java.time.Instant
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
@@ -31,8 +36,13 @@ class HomeViewModel @Inject constructor(
     private val favoritesRepository: FavoritesRepository,
     stationRepository: StationRepository,
     private val departureRepository: DepartureRepository,
+    private val metroDataRepository: MetroDataRepository,
     private val clock: Clock,
 ) : ViewModel() {
+
+    private var lastRemoved: Pair<FavoriteKey, Int>? = null
+    private var refreshJob: Job? = null
+    private val isRefreshing = MutableStateFlow(false)
 
     val uiState: StateFlow<HomeUiState> = combine(
         favoritesRepository.favorites,
@@ -44,25 +54,37 @@ class HomeViewModel @Inject constructor(
             flowOf(HomeUiState(isLoading = false, favorites = emptyList()))
         } else {
             val stationIds = resolvedFavorites.map { it.station.id }.distinct()
-            combine(stationIds.map(departureRepository::getDepartureBoard)) { boards ->
+            combine(
+                combine(stationIds.map(departureRepository::getDepartureBoard)) { it.toList() },
+                isRefreshing,
+            ) { boards, refreshing ->
                 val boardsByStationId = boards.associateBy { it.stationId }
+                val now = Instant.now(clock)
                 HomeUiState(
                     isLoading = false,
+                    isRefreshing = refreshing,
                     favorites = resolvedFavorites.map { favorite ->
                         val board = boardsByStationId.getValue(favorite.station.id)
-                        val nextDeparture = board.forDirection(favorite.direction).firstOrNull()
+                        val matchingDepartures = board.forDirection(favorite.direction)
+                        val firstDeparture = matchingDepartures.firstOrNull()
+                        val secondDeparture = matchingDepartures.getOrNull(1)
                         FavoriteCardUiState(
                             key = favorite.key,
                             stationName = favorite.station.name,
                             lineLetter = favorite.direction.line.name,
                             lineColorHex = favorite.direction.line.colorHex,
-                            terminusName = nextDeparture?.headsign ?: favorite.direction.terminusName,
+                            terminusName = firstDeparture?.headsign ?: favorite.direction.terminusName,
                             nextDeparture = if (board.isStale) {
-                                    DepartureDisplay.Stale
-                                } else if (board.isUnavailable) {
+                                DepartureDisplay.Stale
+                            } else if (board.isUnavailable) {
                                 DepartureDisplay.Unavailable
                             } else {
-                                nextDeparture.toDisplay(Instant.now(clock), clock.zone)
+                                firstDeparture.toDisplay(now, clock.zone)
+                            },
+                            followingDeparture = if (board.isStale || board.isUnavailable) {
+                                null
+                            } else {
+                                secondDeparture?.toFollowingDisplay(now, clock.zone)
                             },
                         )
                     },
@@ -75,9 +97,40 @@ class HomeViewModel @Inject constructor(
         initialValue = HomeUiState(),
     )
 
+    fun onScreenEntered() {
+        if (refreshJob?.isActive == true) return
+        refreshJob = viewModelScope.launch {
+            val stationIds = favoritesRepository.favorites.first()
+                .map { it.stationId }
+                .toSet()
+            if (stationIds.isEmpty()) return@launch
+            isRefreshing.value = true
+            try {
+                metroDataRepository.refreshStations(stationIds)
+            } finally {
+                isRefreshing.value = false
+            }
+        }
+    }
+
     fun onRemoveFavorite(key: FavoriteKey) {
         viewModelScope.launch {
-            favoritesRepository.remove(key)
+            val removedIndex = favoritesRepository.removeWithIndex(key)
+            if (removedIndex != null) {
+                lastRemoved = key to removedIndex
+            }
+        }
+    }
+
+    fun onUndoRemoveFavorite(key: FavoriteKey) {
+        viewModelScope.launch {
+            val targetIndex = lastRemoved?.takeIf { it.first == key }?.second
+            if (targetIndex != null) {
+                lastRemoved = null
+                favoritesRepository.insertAt(key, targetIndex)
+            } else {
+                favoritesRepository.add(key)
+            }
         }
     }
 }

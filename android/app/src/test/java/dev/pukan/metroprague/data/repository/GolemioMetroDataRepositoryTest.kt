@@ -91,8 +91,57 @@ class GolemioMetroDataRepositoryTest {
     fun `missing development key never fetches`() = runTest {
         val repository = repository(GolemioBoardService { error("Must not fetch") }, enabled = false)
         repository.reload()
+        repository.refreshStations(setOf("muzeum"))
         assertFalse(repository.status.first().canReload)
         assertEquals(0, store.writes)
+    }
+
+    @Test
+    fun `refreshStations fetches only requested stations and preserves existing snapshot`() = runTest {
+        val requestedStopIds = mutableListOf<List<String>>()
+        val repository = repository(
+            GolemioBoardService { stopIds ->
+                requestedStopIds += stopIds
+                MetroTestData.board
+            },
+        )
+
+        repository.refreshStations(setOf("andel"))
+
+        assertEquals(1, requestedStopIds.size)
+        assertEquals(1, store.writes)
+        assertEquals(previous.catalogue, store.data.value.catalogue)
+        assertEquals(previous.reloadedAtMillis, store.data.value.reloadedAtMillis)
+        assertTrue("andel" in store.data.value.boards)
+
+        // Within the 15-second cooldown, a second refresh is a no-op.
+        repository.refreshStations(setOf("andel"))
+        assertEquals(1, requestedStopIds.size)
+        assertEquals(1, store.writes)
+    }
+
+    @Test
+    fun `refreshStations works with fallback platforms before any full reload`() = runTest {
+        val emptyStore = MemoryMetroStore(MetroDataSnapshot())
+        val requestedStopIds = mutableListOf<List<String>>()
+        val repository = GolemioMetroDataRepository(
+            emptyStore,
+            GolemioCatalogueLoader(MetroTestData.service),
+            GolemioBoardService { stopIds ->
+                requestedStopIds += stopIds
+                MetroTestData.board
+            },
+            GolemioDepartureBoardParser(),
+            clock,
+            LiveDeparturesConfig("test-key", isDebuggable = true),
+            backgroundScope,
+        )
+
+        repository.refreshStations(setOf("andel"))
+
+        assertEquals(listOf(listOf("U1040Z101P", "U1040Z102P")), requestedStopIds)
+        assertEquals(1, emptyStore.writes)
+        assertTrue("andel" in emptyStore.data.value.boards)
     }
 
     private fun TestScope.repository(

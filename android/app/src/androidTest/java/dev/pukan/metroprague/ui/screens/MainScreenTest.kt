@@ -1,5 +1,6 @@
 package dev.pukan.metroprague.ui.screens
 
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -38,6 +39,8 @@ class MainScreenTest {
         }
 
         composeRule.onNodeWithTag("HomeScreen").assertExists()
+        composeRule.onNodeWithTag("HomeTopAppBar").assertIsDisplayed()
+        composeRule.onNodeWithText("MetroPrague").assertIsDisplayed()
     }
 
     @Test
@@ -52,6 +55,7 @@ class MainScreenTest {
 
         composeRule.onNodeWithTag("SearchScreen").assertExists()
         composeRule.onNodeWithTag("HomeScreen").assertDoesNotExist()
+        composeRule.onNodeWithTag("HomeTopAppBar").assertDoesNotExist()
     }
 
     @Test
@@ -66,6 +70,7 @@ class MainScreenTest {
 
         composeRule.onNodeWithText("Appearance").assertExists()
         composeRule.onNodeWithTag("HomeScreen").assertDoesNotExist()
+        composeRule.onNodeWithTag("HomeTopAppBar").assertDoesNotExist()
     }
 
     @Test
