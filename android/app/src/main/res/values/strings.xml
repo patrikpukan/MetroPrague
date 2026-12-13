@@ -10,6 +10,7 @@
     <string name="departure_at_station">At station</string>
     <string name="departure_now">Now</string>
     <string name="departure_in_minutes">%1$d min</string>
+    <string name="departure_countdown">%1$d:%2$02d</string>
     <string name="departure_at_time">%1$02d:%2$02d</string>
     <string name="direction_toward">To %1$s</string>
     <string name="line_label">Line %1$s</string>
@@ -26,6 +27,10 @@
     <string name="home_empty_title">No favorites yet</string>
     <string name="home_empty_body">Search for a station and pick a direction to add it here.</string>
     <string name="home_empty_action">Search stations</string>
+    <string name="home_following_departure">Next: %1$s</string>
+    <string name="favorite_swipe_remove">Remove</string>
+    <string name="favorite_removed_message">Removed %1$s</string>
+    <string name="favorite_removed_undo">Undo</string>
 
     <!-- Settings screen -->
     <string name="settings_title">Settings</string>

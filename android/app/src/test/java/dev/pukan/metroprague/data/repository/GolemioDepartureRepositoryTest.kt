@@ -9,8 +9,11 @@ import dev.pukan.metroprague.ui.model.DepartureDisplay
 import dev.pukan.metroprague.ui.model.toDisplay
 import java.time.Clock
 import java.time.Instant
+import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
 import org.junit.Test
@@ -53,6 +56,20 @@ class GolemioDepartureRepositoryTest {
     }
 
     @Test
+    fun `saved board without full catalogue parses using fallback platforms`() = runTest {
+        val fallbackOnly = MemoryMetroStore(
+            MetroDataSnapshot(
+                catalogue = null,
+                boards = mapOf("andel" to SavedDepartureBoard(MetroTestData.board, now.toEpochMilli())),
+            ),
+        )
+        val board = repository(now, fallbackOnly).getDepartureBoard("andel").first()
+        assertFalse(board.isStale)
+        assertFalse(board.isUnavailable)
+        assertEquals("zlicin", board.departures.single().directionTerminusStationId)
+    }
+
+    @Test
     fun `unreadable saved board is unavailable instead of failing`() = runTest {
         val broken = MemoryMetroStore(MetroDataSnapshot(
             catalogue = MetroTestData.catalogue,
@@ -83,6 +100,24 @@ class GolemioDepartureRepositoryTest {
         val board = repository(now, pastDeparture(isAtStop = false)).getDepartureBoard("andel").first()
         assertFalse(board.isStale)
         assertTrue(board.departures.isEmpty())
+    }
+
+    @Test
+    fun `ticker emits every second to keep countdowns and expiry up to date`() = runTest {
+        var currentTime = now.plusSeconds(299)
+        val advancingClock = object : Clock() {
+            override fun getZone(): ZoneId = ZoneOffset.UTC
+            override fun withZone(zone: ZoneId): Clock = this
+            override fun instant(): Instant = currentTime.also {
+                currentTime = currentTime.plusSeconds(1)
+            }
+        }
+        val repo = GolemioDepartureRepository(store, GolemioDepartureBoardParser(), advancingClock)
+
+        val emissions = repo.getDepartureBoard("andel").take(2).toList()
+
+        assertFalse(emissions[0].isStale)
+        assertTrue(emissions[1].isStale)
     }
 
     private fun pastDeparture(isAtStop: Boolean): MemoryMetroStore {

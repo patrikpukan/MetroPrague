@@ -73,6 +73,22 @@ internal object MetroPlatformFallbacks {
         ?.firstOrNull { it.first == stopId }
         ?.let { (id, line) -> MetroPlatform(id, stationId, line) }
 
+    fun stopIdsFor(stationId: String): List<String> = byStation[stationId]
+        ?.map { it.first }
+        .orEmpty()
+
+    val fallbackCatalogue: MetroCatalogue by lazy {
+        MetroCatalogue(
+            stations = MetroNetwork.stations,
+            platforms = byStation.flatMap { (stationId, pairs) ->
+                pairs.map { (stopId, line) -> MetroPlatform(stopId, stationId, line) }
+            },
+            routes = emptyList(),
+            stops = emptyList(),
+            tripPatterns = emptyList(),
+        )
+    }
+
     private fun a(vararg ids: String) = ids.map { it to "A" }
     private fun b(vararg ids: String) = ids.map { it to "B" }
     private fun c(vararg ids: String) = ids.map { it to "C" }

@@ -5,6 +5,7 @@ import dev.pukan.metroprague.data.golemio.GolemioCatalogueLoader
 import dev.pukan.metroprague.data.golemio.GolemioDepartureBoardParser
 import dev.pukan.metroprague.data.golemio.GolemioHttpException
 import dev.pukan.metroprague.data.golemio.MetroDataSnapshot
+import dev.pukan.metroprague.data.golemio.MetroPlatformFallbacks
 import dev.pukan.metroprague.data.golemio.MetroSnapshotStore
 import dev.pukan.metroprague.data.golemio.SavedDepartureBoard
 import dev.pukan.metroprague.di.ApplicationScope
@@ -19,9 +20,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.withContext
 
 internal class GolemioMetroDataRepository @Inject constructor(
     private val store: MetroSnapshotStore,
@@ -32,7 +35,7 @@ internal class GolemioMetroDataRepository @Inject constructor(
     private val config: LiveDeparturesConfig,
     @param:ApplicationScope private val scope: CoroutineScope,
 ) : MetroDataRepository {
-    private val reloadMutex = Mutex()
+    private val syncMutex = Mutex()
     private val progress = MutableStateFlow(MetroDataStatus(canReload = config.useLiveDepartures))
 
     override val status = combine(store.data, progress) { saved, current ->
@@ -44,16 +47,79 @@ internal class GolemioMetroDataRepository @Inject constructor(
     }
 
     override suspend fun reload() {
-        if (!config.useLiveDepartures || !reloadMutex.tryLock()) return
+        if (!config.useLiveDepartures || !syncMutex.tryLock()) return
         progress.value = MetroDataStatus(canReload = true, isReloading = true)
         // Owned by the app scope so leaving Settings does not discard a reload in progress.
         // Cancelling the caller only stops waiting; the lock is released when the work itself ends.
         val job = scope.launch(Dispatchers.IO) { download() }
         job.invokeOnCompletion {
             progress.update { it.copy(isReloading = false) }
-            reloadMutex.unlock()
+            syncMutex.unlock()
         }
         job.join()
+    }
+
+    override suspend fun refreshStations(stationIds: Set<String>) {
+        if (!config.useLiveDepartures || stationIds.isEmpty() || !syncMutex.tryLock()) return
+        try {
+            withContext(Dispatchers.IO) {
+                val snapshot = store.data.first()
+                val nowMillis = clock.millis()
+                val stationsToRefresh = stationIds.filter { stationId ->
+                    val existing = snapshot.boards[stationId]
+                    existing == null ||
+                        (nowMillis - existing.fetchedAtMillis) !in 0 until STATION_REFRESH_COOLDOWN_MILLIS
+                }
+                if (stationsToRefresh.isEmpty()) return@withContext
+
+                val effectiveCatalogue = snapshot.catalogue ?: MetroPlatformFallbacks.fallbackCatalogue
+                val updatedBoards = linkedMapOf<String, SavedDepartureBoard>()
+                for (stationId in stationsToRefresh) {
+                    val ids = snapshot.catalogue?.platforms
+                        ?.filter { it.stationId == stationId }
+                        ?.map { it.id }
+                        ?.takeIf { it.isNotEmpty() }
+                        ?: MetroPlatformFallbacks.stopIdsFor(stationId)
+                    if (ids.isEmpty()) continue
+
+                    try {
+                        val response = boards.getDepartures(ids)
+                        parser.parse(stationId, response, effectiveCatalogue)
+                        updatedBoards[stationId] = SavedDepartureBoard(response, clock.millis())
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (exception: GolemioHttpException) {
+                        if (exception.statusCode in setOf(401, 403, 429)) break
+                    } catch (_: Exception) {
+                        // Keep any previously saved board for this station untouched.
+                    }
+                }
+
+                if (updatedBoards.isNotEmpty()) {
+                    store.update { current ->
+                        val mergedBoards = current.boards.toMutableMap()
+                        updatedBoards.forEach { (stationId, board) ->
+                            val existing = mergedBoards[stationId]
+                            if (existing == null || existing.fetchedAtMillis < board.fetchedAtMillis) {
+                                mergedBoards[stationId] = board
+                            }
+                        }
+                        val effective = current.catalogue ?: MetroPlatformFallbacks.fallbackCatalogue
+                        val totalDepartures = mergedBoards.entries.sumOf { (id, saved) ->
+                            runCatching {
+                                parser.parse(id, saved.response, effective).departures.size
+                            }.getOrDefault(0)
+                        }
+                        current.copy(
+                            boards = mergedBoards,
+                            departureCount = totalDepartures,
+                        )
+                    }
+                }
+            }
+        } finally {
+            syncMutex.unlock()
+        }
     }
 
     private suspend fun download() {
@@ -83,5 +149,9 @@ internal class GolemioMetroDataRepository @Inject constructor(
             }
             progress.update { it.copy(error = error) }
         }
+    }
+
+    private companion object {
+        const val STATION_REFRESH_COOLDOWN_MILLIS = 15_000L
     }
 }

@@ -52,11 +52,33 @@ class DataStoreFavoritesRepository @Inject constructor(
         }
     }
 
-    override suspend fun remove(key: FavoriteKey) {
+    override suspend fun insertAt(key: FavoriteKey, index: Int) {
         dataStore.edit { preferences ->
             val current = decode(preferences[favoritesKey])
-            preferences[favoritesKey] = encode(current.filterNot { it == key })
+            if (key !in current) {
+                val updated = current.toMutableList().apply {
+                    add(index.coerceIn(0, size), key)
+                }
+                preferences[favoritesKey] = encode(updated)
+            }
         }
+    }
+
+    override suspend fun remove(key: FavoriteKey) {
+        removeWithIndex(key)
+    }
+
+    override suspend fun removeWithIndex(key: FavoriteKey): Int? {
+        var removedIndex: Int? = null
+        dataStore.edit { preferences ->
+            val current = decode(preferences[favoritesKey])
+            val index = current.indexOf(key)
+            if (index >= 0) {
+                removedIndex = index
+                preferences[favoritesKey] = encode(current.filterNot { it == key })
+            }
+        }
+        return removedIndex
     }
 
     override suspend fun toggle(key: FavoriteKey) {

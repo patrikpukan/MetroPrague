@@ -4,12 +4,12 @@ Status describes each platform independently: `not started`, `in progress`, `don
 
 iOS project scaffold (Xcode project, tab shell, CI) landed on 2026-11-13. iOS reached feature parity with Android on 2026-11-13 (data layer, Settings, search and direction picker, station departures, and favorites on Home).
 
-Last reviewed: 2026-11-13
+Last reviewed: 2026-12-13
 
 | Feature | Android | iOS | Last reviewed |
 | --- | --- | --- | --- |
 | [Station search and direction picker](features/station-search.md) | done | done | 2026-11-13 |
-| [Favorite station directions on Home](features/favorites-home.md) | done | done | 2026-11-13 |
-| [Station departures](features/station-departures.md) | done | done | 2026-11-13 |
+| [Favorite station directions on Home](features/favorites-home.md) | done | behind spec | 2026-12-13 |
+| [Station departures](features/station-departures.md) | done | behind spec | 2026-12-13 |
 | [Settings](features/settings.md) | done | done | 2026-11-13 |
-| [Metro data sync](features/metro-data-sync.md) | done | done | 2026-11-13 |
+| [Metro data sync](features/metro-data-sync.md) | done | behind spec | 2026-12-13 |

@@ -7,12 +7,16 @@ import java.io.InputStream
 import java.io.OutputStream
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
 internal interface MetroSnapshotStore {
     val data: Flow<MetroDataSnapshot>
     suspend fun replace(snapshot: MetroDataSnapshot)
+    suspend fun update(transform: (MetroDataSnapshot) -> MetroDataSnapshot) {
+        replace(transform(data.first()))
+    }
 }
 
 internal class DataStoreMetroSnapshotStore @Inject constructor(
@@ -21,6 +25,9 @@ internal class DataStoreMetroSnapshotStore @Inject constructor(
     override val data = store.data
     override suspend fun replace(snapshot: MetroDataSnapshot) {
         store.updateData { snapshot }
+    }
+    override suspend fun update(transform: (MetroDataSnapshot) -> MetroDataSnapshot) {
+        store.updateData(transform)
     }
 }
 

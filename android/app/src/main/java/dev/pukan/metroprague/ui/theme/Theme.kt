@@ -2,7 +2,8 @@ package dev.pukan.metroprague.ui.theme
 
 import android.app.Activity
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -32,6 +33,7 @@ fun resolveTheme(preference: ThemePreference, isSystemDark: Boolean): Boolean = 
     ThemePreference.Dark -> true
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MetroPragueTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -54,7 +56,7 @@ fun MetroPragueTheme(
         }
     }
 
-    MaterialTheme(
+    MaterialExpressiveTheme(
         colorScheme = colorScheme,
         content = content,
     )

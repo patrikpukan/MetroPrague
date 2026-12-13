@@ -15,6 +15,11 @@ internal class MemoryMetroStore(initial: MetroDataSnapshot = MetroDataSnapshot()
         writes++
         data.value = snapshot
     }
+
+    override suspend fun update(transform: (MetroDataSnapshot) -> MetroDataSnapshot) {
+        writes++
+        data.value = transform(data.value)
+    }
 }
 
 internal object MetroTestData {

@@ -8,33 +8,40 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -51,12 +58,23 @@ fun StationDeparturesScreen(
     uiState: StationDeparturesUiState,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onToggleFavorite: () -> Unit = {},
 ) {
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+
     Scaffold(
-        modifier = modifier.testTag("StationDeparturesScreen"),
+        modifier = modifier
+            .nestedScroll(scrollBehavior.nestedScrollConnection)
+            .testTag("StationDeparturesScreen"),
         topBar = {
             TopAppBar(
-                title = { Text(uiState.stationName) },
+                title = {
+                    Text(
+                        text = uiState.stationName,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
                 navigationIcon = {
                     IconButton(
                         onClick = onNavigateBack,
@@ -68,6 +86,36 @@ fun StationDeparturesScreen(
                         )
                     }
                 },
+                actions = {
+                    if (uiState.canToggleFavorite) {
+                        IconToggleButton(
+                            checked = uiState.isFavorite,
+                            onCheckedChange = { onToggleFavorite() },
+                            modifier = Modifier.testTag("ToggleFavoriteButton"),
+                        ) {
+                            Icon(
+                                imageVector = if (uiState.isFavorite) {
+                                    Icons.Filled.Star
+                                } else {
+                                    Icons.Outlined.StarOutline
+                                },
+                                contentDescription = stringResource(
+                                    if (uiState.isFavorite) {
+                                        R.string.favorite_remove
+                                    } else {
+                                        R.string.favorite_add
+                                    },
+                                ),
+                                tint = if (uiState.isFavorite) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                            )
+                        }
+                    }
+                },
+                scrollBehavior = scrollBehavior,
             )
         },
     ) { contentPadding ->
@@ -75,7 +123,8 @@ fun StationDeparturesScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(contentPadding),
+                    .padding(contentPadding)
+                    .consumeWindowInsets(contentPadding),
                 contentAlignment = Alignment.Center,
             ) {
                 CircularProgressIndicator()
@@ -87,6 +136,7 @@ fun StationDeparturesScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(contentPadding)
+                .consumeWindowInsets(contentPadding)
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -121,13 +171,16 @@ fun StationDeparturesScreen(
                     contentPadding = PaddingValues(bottom = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    itemsIndexed(
+                    items(
                         items = uiState.departures,
-                        key = { index, item -> "${item.tripId}_$index" },
-                    ) { _, item ->
+                        key = { it.tripId },
+                        contentType = { "departure_row" },
+                    ) { item ->
                         StationDepartureRow(
                             item = item,
-                            modifier = Modifier.testTag("DepartureRow_${item.tripId}"),
+                            modifier = Modifier
+                                .animateItem()
+                                .testTag("DepartureRow_${item.tripId}"),
                         )
                     }
                 }
@@ -193,7 +246,7 @@ private fun StationDepartureRow(
             Text(
                 text = item.departure.label(),
                 modifier = Modifier.testTag("DepartureTime_${item.tripId}"),
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                 color = MaterialTheme.colorScheme.primary,
             )
         }
@@ -209,6 +262,7 @@ fun StationDeparturesScreenRoute(
     StationDeparturesScreen(
         uiState = uiState,
         onNavigateBack = onNavigateBack,
+        onToggleFavorite = viewModel::onToggleFavorite,
     )
 }
 
@@ -218,12 +272,14 @@ private val previewDeparturesUiState = StationDeparturesUiState(
     lineLetter = "A",
     lineColorHex = Line.A.colorHex,
     terminusName = "Depo Hostivař",
+    isFavorite = true,
+    canToggleFavorite = true,
     departures = listOf(
         StationDepartureItemUiState("trip-1", "Depo Hostivař", DepartureDisplay.Now),
-        StationDepartureItemUiState("trip-2", "Depo Hostivař", DepartureDisplay.InMinutes(2)),
-        StationDepartureItemUiState("trip-3", "Depo Hostivař", DepartureDisplay.InMinutes(4)),
-        StationDepartureItemUiState("trip-4", "Depo Hostivař", DepartureDisplay.InMinutes(6)),
-        StationDepartureItemUiState("trip-5", "Depo Hostivař", DepartureDisplay.InMinutes(8)),
+        StationDepartureItemUiState("trip-2", "Depo Hostivař", DepartureDisplay.Countdown(2, 15)),
+        StationDepartureItemUiState("trip-3", "Depo Hostivař", DepartureDisplay.Countdown(4, 30)),
+        StationDepartureItemUiState("trip-4", "Depo Hostivař", DepartureDisplay.Countdown(6, 45)),
+        StationDepartureItemUiState("trip-5", "Depo Hostivař", DepartureDisplay.Countdown(8, 5)),
     ),
 )
 

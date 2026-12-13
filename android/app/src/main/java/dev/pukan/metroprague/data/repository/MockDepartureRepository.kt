@@ -31,9 +31,10 @@ class MockDepartureRepository @Inject constructor(
         val station = allStations.firstOrNull { it.id == stationId }
 
         while (currentCoroutineContext().isActive) {
+            val now = Instant.now(clock)
             val board = station?.let {
                 buildDepartureBoard(
-                    now = Instant.now(clock),
+                    now = now,
                     station = it,
                     allStations = allStations,
                     zoneId = clock.zone,
@@ -41,7 +42,7 @@ class MockDepartureRepository @Inject constructor(
             } ?: DepartureBoard(stationId = stationId, departures = emptyList())
 
             emit(board)
-            delay(REFRESH_INTERVAL_MILLIS)
+            delay(REFRESH_INTERVAL_MILLIS - Math.floorMod(now.toEpochMilli(), REFRESH_INTERVAL_MILLIS))
         }
     }
 }
@@ -140,7 +141,7 @@ private fun headwaySecondsAt(secondsSinceMidnight: Int): Int? = when (secondsSin
 private fun isNoServiceTime(secondsSinceMidnight: Int): Boolean =
     secondsSinceMidnight in NO_SERVICE_START_SECONDS until SERVICE_START_SECONDS
 
-private const val REFRESH_INTERVAL_MILLIS = 15_000L
+private const val REFRESH_INTERVAL_MILLIS = 1_000L
 private const val DEPARTURES_PER_DIRECTION = 5
 private const val DELAY_TRIP_INTERVAL = 5
 private const val DELAY_SECONDS = 60

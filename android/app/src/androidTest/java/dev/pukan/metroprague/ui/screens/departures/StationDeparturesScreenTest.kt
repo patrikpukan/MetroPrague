@@ -6,6 +6,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -34,7 +35,7 @@ class StationDeparturesScreenTest {
             StationDepartureItemUiState(
                 tripId = "trip-$index",
                 destinationName = "Depo Hostivař",
-                departure = DepartureDisplay.InMinutes(index * 2),
+                departure = DepartureDisplay.Countdown(minutes = index * 2, seconds = 5),
             )
         }
 
@@ -59,6 +60,7 @@ class StationDeparturesScreenTest {
         items.forEach { item ->
             onNodeWithTag("DepartureRow_${item.tripId}").assertIsDisplayed()
         }
+        onNodeWithText("2:05").assertIsDisplayed()
 
         onNodeWithTag("NavigateBackButton").performClick()
 
@@ -84,7 +86,7 @@ class StationDeparturesScreenTest {
                                 StationDepartureItemUiState(
                                     tripId = "trip-1",
                                     destinationName = "Nemocnice Motol",
-                                    departure = DepartureDisplay.InMinutes(12),
+                                    departure = DepartureDisplay.Countdown(minutes = 25, seconds = 21),
                                 ),
                             ),
                         ),
@@ -127,5 +129,33 @@ class StationDeparturesScreenTest {
 
         onNodeWithTag("StationDeparturesEmptyState").assertIsDisplayed()
         onNodeWithText("No service").assertIsDisplayed()
+        onNodeWithTag("ToggleFavoriteButton").assertDoesNotExist()
+    }
+
+    @Test
+    fun favoriteAction_togglesAndUpdatesAccessibleLabel() = runComposeUiTest {
+        var toggleCalls = 0
+        setContent {
+            MetroPragueTheme {
+                StationDeparturesScreen(
+                    uiState = StationDeparturesUiState(
+                        isLoading = false,
+                        stationName = "Muzeum",
+                        lineLetter = "A",
+                        lineColorHex = Line.A.colorHex,
+                        terminusName = "Depo Hostivař",
+                        isFavorite = false,
+                        canToggleFavorite = true,
+                        emptyState = DepartureDisplay.NoService,
+                    ),
+                    onNavigateBack = {},
+                    onToggleFavorite = { toggleCalls++ },
+                )
+            }
+        }
+
+        onNodeWithTag("ToggleFavoriteButton").assertIsDisplayed()
+        onNodeWithContentDescription("Add to favorites").assertIsDisplayed().performClick()
+        assertEquals(1, toggleCalls)
     }
 }

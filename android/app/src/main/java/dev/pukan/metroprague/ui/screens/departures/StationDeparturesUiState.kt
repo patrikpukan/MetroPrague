@@ -8,6 +8,8 @@ data class StationDeparturesUiState(
     val lineLetter: String = "",
     val lineColorHex: Long = 0L,
     val terminusName: String = "",
+    val isFavorite: Boolean = false,
+    val canToggleFavorite: Boolean = false,
     val departures: List<StationDepartureItemUiState> = emptyList(),
     val emptyState: DepartureDisplay? = null,
 )

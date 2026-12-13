@@ -3,10 +3,12 @@ package dev.pukan.metroprague.ui.screens.departures
 import androidx.lifecycle.SavedStateHandle
 import dev.pukan.metroprague.domain.model.Departure
 import dev.pukan.metroprague.domain.model.DepartureBoard
+import dev.pukan.metroprague.domain.model.FavoriteKey
 import dev.pukan.metroprague.domain.model.Line
 import dev.pukan.metroprague.domain.model.LinePosition
 import dev.pukan.metroprague.domain.model.Station
 import dev.pukan.metroprague.domain.repository.DepartureRepository
+import dev.pukan.metroprague.domain.repository.FavoritesRepository
 import dev.pukan.metroprague.domain.repository.StationRepository
 import dev.pukan.metroprague.ui.model.DepartureDisplay
 import java.time.Clock
@@ -15,6 +17,7 @@ import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -25,6 +28,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -100,11 +104,11 @@ class StationDeparturesViewModelTest {
         )
         assertEquals(
             listOf(
-                DepartureDisplay.InMinutes(2),
-                DepartureDisplay.InMinutes(4),
-                DepartureDisplay.InMinutes(6),
-                DepartureDisplay.InMinutes(8),
-                DepartureDisplay.InMinutes(10),
+                DepartureDisplay.Countdown(2, 0),
+                DepartureDisplay.Countdown(4, 0),
+                DepartureDisplay.Countdown(6, 0),
+                DepartureDisplay.Countdown(8, 0),
+                DepartureDisplay.Countdown(10, 0),
             ),
             state.departures.map { it.departure },
         )
@@ -159,8 +163,36 @@ class StationDeparturesViewModelTest {
 
         val state = viewModel.uiState.value
         assertFalse(state.isLoading)
+        assertFalse(state.canToggleFavorite)
         assertEquals(emptyList<StationDepartureItemUiState>(), state.departures)
         assertEquals(DepartureDisplay.NoService, state.emptyState)
+    }
+
+    @Test
+    fun `onToggleFavorite toggles favorite state for current station and direction`() = runTest {
+        val favorites = FakeFavoritesRepository()
+        val viewModel = viewModel(
+            stationId = "muzeum",
+            line = Line.A.name,
+            terminusStationId = "depo-hostivar",
+            board = DepartureBoard(stationId = "muzeum", departures = emptyList()),
+            favoritesRepository = favorites,
+        )
+        collectUiState(viewModel)
+
+        assertTrue(viewModel.uiState.value.canToggleFavorite)
+        assertFalse(viewModel.uiState.value.isFavorite)
+
+        viewModel.onToggleFavorite()
+        assertTrue(viewModel.uiState.value.isFavorite)
+        assertEquals(
+            listOf(FavoriteKey("muzeum", Line.A, "depo-hostivar")),
+            favorites.favorites.value,
+        )
+
+        viewModel.onToggleFavorite()
+        assertFalse(viewModel.uiState.value.isFavorite)
+        assertEquals(emptyList<FavoriteKey>(), favorites.favorites.value)
     }
 
     private fun kotlinx.coroutines.test.TestScope.collectUiState(
@@ -176,6 +208,7 @@ class StationDeparturesViewModelTest {
         line: String,
         terminusStationId: String,
         board: DepartureBoard,
+        favoritesRepository: FavoritesRepository = FakeFavoritesRepository(),
     ) = StationDeparturesViewModel(
         savedStateHandle = SavedStateHandle(
             mapOf(
@@ -190,6 +223,29 @@ class StationDeparturesViewModelTest {
         departureRepository = object : DepartureRepository {
             override fun getDepartureBoard(stationId: String): Flow<DepartureBoard> = flowOf(board)
         },
+        favoritesRepository = favoritesRepository,
         clock = fixedClock,
     )
+
+    private class FakeFavoritesRepository(
+        initialFavorites: List<FavoriteKey> = emptyList(),
+    ) : FavoritesRepository {
+        override val favorites = MutableStateFlow(initialFavorites)
+
+        override suspend fun add(key: FavoriteKey) {
+            if (key !in favorites.value) favorites.value += key
+        }
+
+        override suspend fun remove(key: FavoriteKey) {
+            favorites.value = favorites.value.filterNot { it == key }
+        }
+
+        override suspend fun toggle(key: FavoriteKey) {
+            favorites.value = if (key in favorites.value) {
+                favorites.value.filterNot { it == key }
+            } else {
+                favorites.value + key
+            }
+        }
+    }
 }

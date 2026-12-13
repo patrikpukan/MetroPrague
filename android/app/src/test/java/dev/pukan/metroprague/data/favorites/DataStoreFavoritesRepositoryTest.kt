@@ -84,6 +84,29 @@ class DataStoreFavoritesRepositoryTest {
     }
 
     @Test
+    fun `insertAt restores favorite at original index and ignores duplicates`() = testScope.runTest {
+        repository.add(muzeumToDepo)
+        repository.add(florencToLetnany)
+        repository.insertAt(muzeumToMotol, index = 1)
+        repository.insertAt(muzeumToMotol, index = 0)
+
+        assertEquals(
+            listOf(muzeumToDepo, muzeumToMotol, florencToLetnany),
+            repository.favorites.first(),
+        )
+    }
+
+    @Test
+    fun `removeWithIndex returns persisted index and null when absent`() = testScope.runTest {
+        repository.add(muzeumToDepo)
+        repository.add(florencToLetnany)
+
+        assertEquals(1, repository.removeWithIndex(florencToLetnany))
+        assertEquals(null, repository.removeWithIndex(florencToLetnany))
+        assertEquals(listOf(muzeumToDepo), repository.favorites.first())
+    }
+
+    @Test
     fun `insertion order is preserved across three adds`() = testScope.runTest {
         repository.add(muzeumToDepo)
         repository.add(florencToLetnany)

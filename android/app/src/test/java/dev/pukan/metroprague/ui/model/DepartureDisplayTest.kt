@@ -34,18 +34,46 @@ class DepartureDisplayTest {
     }
 
     @Test
-    fun `departure 30 seconds away is now`() {
+    fun `departure at 0 seconds or in the past is now`() {
         assertEquals(
             DepartureDisplay.Now,
-            departure(secondsFromNow = 30).toDisplay(now, zone),
+            departure(secondsFromNow = 0).toDisplay(now, zone),
+        )
+        assertEquals(
+            DepartureDisplay.Now,
+            departure(secondsFromNow = -5).toDisplay(now, zone),
         )
     }
 
     @Test
-    fun `departure 5 minutes away is in 5 minutes`() {
+    fun `departure under 1 minute shows 0 minutes and exact seconds`() {
         assertEquals(
-            DepartureDisplay.InMinutes(5),
+            DepartureDisplay.Countdown(minutes = 0, seconds = 1),
+            departure(secondsFromNow = 1).toDisplay(now, zone),
+        )
+        assertEquals(
+            DepartureDisplay.Countdown(minutes = 0, seconds = 30),
+            departure(secondsFromNow = 30).toDisplay(now, zone),
+        )
+        assertEquals(
+            DepartureDisplay.Countdown(minutes = 0, seconds = 59),
+            departure(secondsFromNow = 59).toDisplay(now, zone),
+        )
+    }
+
+    @Test
+    fun `departure under 60 minutes shows exact minutes and seconds`() {
+        assertEquals(
+            DepartureDisplay.Countdown(minutes = 25, seconds = 21),
+            departure(secondsFromNow = 25 * 60 + 21).toDisplay(now, zone),
+        )
+        assertEquals(
+            DepartureDisplay.Countdown(minutes = 5, seconds = 0),
             departure(secondsFromNow = 5 * 60).toDisplay(now, zone),
+        )
+        assertEquals(
+            DepartureDisplay.Countdown(minutes = 59, seconds = 59),
+            departure(secondsFromNow = 59 * 60 + 59).toDisplay(now, zone),
         )
     }
 
@@ -62,6 +90,30 @@ class DepartureDisplayTest {
         assertEquals(
             DepartureDisplay.AtTime(hour = 13, minute = 0),
             departure(secondsFromNow = 60 * 60).toDisplay(now, zone),
+        )
+    }
+
+    @Test
+    fun `following departure formats whole minutes without seconds`() {
+        assertEquals(
+            FollowingDepartureDisplay.InMinutes(2),
+            departure(secondsFromNow = 2 * 60 + 45).toFollowingDisplay(now, zone),
+        )
+        assertEquals(
+            FollowingDepartureDisplay.Now,
+            departure(secondsFromNow = 45).toFollowingDisplay(now, zone),
+        )
+        assertEquals(
+            FollowingDepartureDisplay.AtTime(hour = 13, minute = 30),
+            departure(secondsFromNow = 90 * 60).toFollowingDisplay(now, zone),
+        )
+        assertEquals(
+            FollowingDepartureDisplay.AtStation,
+            departure(secondsFromNow = 120, isAtStop = true).toFollowingDisplay(now, zone),
+        )
+        assertEquals(
+            FollowingDepartureDisplay.Cancelled,
+            departure(secondsFromNow = 120, isCanceled = true).toFollowingDisplay(now, zone),
         )
     }
 
