@@ -15,34 +15,50 @@ This file covers the Android app in this directory. Repository-wide rules are in
 
 ## Build, Test, and Development Commands
 
-- Sync/build in Android Studio, or run CLI commands from `android/`:
-    - `./gradlew assembleDebug` — compile the debug APK.
-    - `./gradlew test` — run JVM unit tests.
-    - `./gradlew connectedAndroidTest` — run instrumentation tests on an attached/emulated device (
-      API 37.2).
-    - `./gradlew clean` — remove build outputs if you hit cache issues.
-- Use the latest Android Studio/SDK tools; the project targets API level 36.
+- From the repository root, use `scripts/android.sh` (resolves `ANDROID_HOME` from the environment
+  or `android/local.properties` automatically):
+    - `scripts/android.sh build` — compile the debug APK (`assembleDebug`).
+    - `scripts/android.sh test` — run JVM unit tests.
+    - `scripts/android.sh android-test` — run instrumentation tests on an attached/emulated device
+      (API 37.2).
+    - `scripts/android.sh install` — build and install the debug APK (`installDebug`) for
+      `dev.pukan.metroprague`.
+    - `scripts/android.sh logs` — stream `adb logcat` filtered to `dev.pukan.metroprague`.
+    - `scripts/android.sh adb ...` — run `adb` with SDK `platform-tools` on `PATH`.
+    - `scripts/android.sh clean` — remove build outputs if you hit cache issues.
+- Or sync/build in Android Studio, or run `./gradlew assembleDebug`, `./gradlew test`,
+  `./gradlew connectedAndroidTest`, `./gradlew installDebug`, and `./gradlew clean` from `android/`.
+- The project compiles against API 37, targets/requires API 36 (`minSdk`/`targetSdk`), and pins the
+  Gradle daemon to JDK 21.
+- If `./gradlew` fails with `Operation not permitted` under `~/.gradle/`, the agent command sandbox
+  is the cause. Run the command outside it.
 
 ## Kotlin Language Server
 
-Use the installed JetBrains [kotlin-lsp](https://github.com/Kotlin/kotlin-lsp)
-(`jetbrains.kotlin-server`) for Kotlin work, with `android/` as its workspace root:
+When available in the current agent harness, use the installed JetBrains
+[kotlin-lsp](https://github.com/Kotlin/kotlin-lsp) (`jetbrains.kotlin-server`) for Kotlin work,
+with `android/` as its workspace root:
 
 - Resolve definitions, references, implementations, hover types, and document or workspace
   symbols through the language server.
 - Read its diagnostics and apply quick fixes after edits.
 - Use it to format Kotlin and organize imports.
 
-Wait for kotlin-lsp to finish importing the Gradle project before trusting its results.
-Run `./gradlew assembleDebug` and `./gradlew test` from `android/`; they remain the compile and
-test gates.
+Wait for kotlin-lsp to finish importing the Gradle project before trusting its results. When
+kotlin-lsp is unavailable, fall back to Gradle CLI diagnostics. Run `scripts/android.sh build` and
+`scripts/android.sh test` (or `./gradlew assembleDebug` and `./gradlew test` from `android/`); they
+remain the compile and test gates.
 
-## Android CLI
+## Emulator and Devices
 
-Use the `android` CLI (see the `android-cli` skill) to manage emulators and to run, inspect, and
-interact with the app on a device.
-
-Emulators must run API 37.2. Use an existing virtual device instead of creating a new one.
+- Drive emulators through the T3 device tools when available: `device_list`, `device_open` (and the
+  `agent-device` command it returns), `device_screenshot`, and `device_close`. Launch the app with
+  `open dev.pukan.metroprague`.
+- Use `scripts/android.sh install`, `adb`, or the `android` CLI only for builds, installs, logs,
+  test runners, or AVD management; never for launching, tapping, or screenshots when T3 device
+  tools are available. If T3 device tools are unavailable in the current harness, use the `android`
+  CLI (see the `android-cli` skill).
+- Emulators must run API 37.2. Use an existing virtual device instead of creating a new one.
 
 ## Coding Style & Naming Conventions
 
@@ -112,4 +128,4 @@ Emulators must run API 37.2. Use an existing virtual device instead of creating 
 
 ## Jetpack Compose Expert
 
-For Compose work, use the `compose-expert` skill.
+When available in the current agent harness, use the `compose-expert` skill for Compose work.
