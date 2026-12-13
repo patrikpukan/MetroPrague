@@ -4,6 +4,8 @@
 
 - `android/` contains the Kotlin, Jetpack Compose, and Gradle Android app.
 - `ios/` contains the SwiftUI and Xcode iOS app.
+- `scripts/` contains root-level build, test, install, and log helpers (`scripts/android.sh`,
+  `scripts/ios.sh`).
 - `docs/product/` contains shared feature behavior, platform status, and product decisions.
 - `docs/api/` contains shared API research.
 - `docs/ai/` contains agent roles, plans, reports, and workflow guidance.

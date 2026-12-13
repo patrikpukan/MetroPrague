@@ -31,18 +31,31 @@ ios/
 
 ## Xcode Tools
 
-- Use the Xcode plugin (`plugin:xcode-integration:xcode`) for project work: open the project with
-  `XcodeOpenWorkspace`, create files and folders with `XcodeWrite` / `XcodeMakeDir`, move or remove
-  them with `XcodeMV` / `XcodeRM`, change build settings with `UpdateTargetBuildSetting`, and use
-  `BuildProject`, `RunAllTests`, `RunSomeTests`, `GetBuildLog`, and `RenderPreview`.
-- Edit `project.xcproj` by hand only for what those tools cannot do (for example, a target's
+- When available in the current agent harness, use the Xcode plugin
+  (`plugin:xcode-integration:xcode`) for project work: open the project with `XcodeOpenWorkspace`,
+  create files and folders with `XcodeWrite` / `XcodeMakeDir`, move or remove them with `XcodeMV` /
+  `XcodeRM`, change build settings with `UpdateTargetBuildSetting`, and use `BuildProject`,
+  `RunAllTests`, `RunSomeTests`, `GetBuildLog`, and `RenderPreview`.
+- When the Xcode plugin is unavailable, edit files directly (synchronized folders join their target
+  automatically) and use `scripts/ios.sh` / `xcodebuild` / `xcrun`.
+- Edit `project.xcproj` by hand only for what the Xcode plugin cannot do (for example, a target's
   `specialized-configurations`). Keep its existing style, then confirm that Xcode still lists the
   targets and scheme and that the build passes.
-- Use `DocumentationSearch` for Apple documentation.
+- Use `DocumentationSearch` for Apple documentation when available.
 
 ## Build, Test, and Format
 
-Run from `ios/`. Derived data goes to the gitignored `build/` folder.
+From the repository root, use `scripts/ios.sh`:
+
+```sh
+scripts/ios.sh build
+scripts/ios.sh test
+scripts/ios.sh lint
+scripts/ios.sh install
+scripts/ios.sh logs
+```
+
+Or run directly from `ios/` (derived data goes to the gitignored `ios/build/` folder):
 
 ```sh
 DEST="$(scripts/simulator-destination.sh)"
@@ -51,13 +64,17 @@ xcodebuild test  -project MetroPrague.xcodeproj -scheme MetroPrague -destination
 xcrun swift-format lint --strict --recursive MetroPrague MetroPragueTests
 ```
 
-- Run one suite with `-only-testing:MetroPragueTests/<SuiteName>`.
-- Format with `xcrun swift-format format --in-place --recursive MetroPrague MetroPragueTests`
-  (settings in `.swift-format`).
+- Run one suite with `scripts/ios.sh test -only-testing:MetroPragueTests/<SuiteName>`.
+- Format with `scripts/ios.sh format` (or
+  `xcrun swift-format format --in-place --recursive MetroPrague MetroPragueTests`; settings in
+  `.swift-format`).
+- The app bundle identifier is `dev.pukan.metroprague` and the built simulator bundle lands at
+  `ios/build/Build/Products/Debug-iphonesimulator/MetroPrague.app`.
 - The build, test, and lint commands are the quality gates. CI adds
   `SWIFT_TREAT_WARNINGS_AS_ERRORS=YES`, so fix warnings too.
-- If `xcrun` or `xcodebuild` fails with `couldn't create cache file ... Operation not permitted`,
-  the agent command sandbox is the cause. Run the command outside it.
+- If `xcrun` or `xcodebuild` fails with `couldn't create cache file ... Operation not permitted` or
+  `CoreSimulatorService connection became invalid`, the agent command sandbox is the cause. Run the
+  command outside it.
 
 ## Configuration and Secrets
 
@@ -103,6 +120,8 @@ used.
 
 ## Agent Skills
 
+When available in the current agent harness:
+
 - Load `xcode-integration:swiftui-specialist` before writing or reviewing SwiftUI.
 - Load `xcode-integration:swiftui-whats-new-27` when using or checking newer SwiftUI APIs.
 - For screen PRs, also run `xcode-integration:accessibility-voiceover-specialist`,
@@ -112,9 +131,11 @@ used.
 ## Simulator and Devices
 
 - Drive simulators only through the T3 device tools: `device_list`, `device_open` (and the
-  `agent-device` command it returns), `device_screenshot`, and `device_close`.
-- Use `xcrun simctl` only for builds, installs, and choosing a destination; never for launching,
-  tapping, or screenshots.
+  `agent-device` command it returns), `device_screenshot`, and `device_close`. Launch the app with
+  `open dev.pukan.metroprague`.
+- Use `scripts/ios.sh install` / `scripts/ios.sh logs` (or `xcrun simctl` directly) only for
+  builds, installs, streaming logs, and choosing a destination; never for launching, tapping, or
+  screenshots.
 
 ## Testing
 
