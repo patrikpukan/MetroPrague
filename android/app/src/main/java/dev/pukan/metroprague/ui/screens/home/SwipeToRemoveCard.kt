@@ -40,6 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -75,6 +76,21 @@ internal fun calculateDetentOffset(
     val detentStart = widthPx * DETENT_START_FRACTION
     if (clamped <= detentStart) return clamped
     return detentStart + (clamped - detentStart) * DETENT_RESISTANCE
+}
+
+/**
+ * How far the remove background has blended toward its full error color: 0 when the card rests,
+ * rising with the card's visible travel, and 1 from the arming detent (where the haptic fires) on.
+ */
+internal fun calculateRevealProgress(
+    visualOffsetPx: Float,
+    widthPx: Float,
+    isArmed: Boolean,
+): Float {
+    if (isArmed) return 1f
+    if (widthPx <= 0f || visualOffsetPx <= 0f) return 0f
+    val armVisualOffset = calculateDetentOffset(widthPx * DETENT_ARM_FRACTION, widthPx, isArmed = false)
+    return (visualOffsetPx / armVisualOffset).coerceIn(0f, 1f)
 }
 
 private class SwipeDragMetrics {
@@ -114,15 +130,10 @@ fun SwipeToRemoveCard(
         derivedStateOf { (visualOffsetX.value + popCorrection.value) > 0.5f }
     }
 
-    val backgroundColor = animateColorAsState(
-        targetValue = if (isArmed) {
-            MaterialTheme.colorScheme.errorContainer
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerHighest
-        },
-        animationSpec = effectsSpec,
-        label = "swipeRemoveBackgroundColor",
-    )
+    // Blends from the neutral surface to full red as the card travels, reaching red exactly at the
+    // arming detent; read only in the draw phase so dragging does not recompose.
+    val restingBackgroundColor = MaterialTheme.colorScheme.surfaceContainerHighest
+    val removeBackgroundColor = MaterialTheme.colorScheme.errorContainer
     val iconBadgeColor = animateColorAsState(
         targetValue = if (isArmed) {
             MaterialTheme.colorScheme.error
@@ -136,20 +147,12 @@ fun SwipeToRemoveCard(
         targetValue = if (isArmed) {
             MaterialTheme.colorScheme.onError
         } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
+            MaterialTheme.colorScheme.onErrorContainer
         },
         animationSpec = effectsSpec,
         label = "swipeRemoveIconTint",
     )
-    val labelColor by animateColorAsState(
-        targetValue = if (isArmed) {
-            MaterialTheme.colorScheme.onErrorContainer
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        },
-        animationSpec = effectsSpec,
-        label = "swipeRemoveLabelColor",
-    )
+    val labelColor = MaterialTheme.colorScheme.onErrorContainer
     val iconScale = animateFloatAsState(
         targetValue = if (isArmed) 1.12f else 0.90f,
         animationSpec = fastSpatialFloatSpec,
@@ -291,7 +294,14 @@ fun SwipeToRemoveCard(
             Row(
                 modifier = Modifier
                     .matchParentSize()
-                    .drawBehind { drawRect(backgroundColor.value) }
+                    .drawBehind {
+                        val progress = calculateRevealProgress(
+                            visualOffsetPx = visualOffsetX.value + popCorrection.value,
+                            widthPx = size.width,
+                            isArmed = isArmed,
+                        )
+                        drawRect(lerp(restingBackgroundColor, removeBackgroundColor, progress))
+                    }
                     .padding(horizontal = 20.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),

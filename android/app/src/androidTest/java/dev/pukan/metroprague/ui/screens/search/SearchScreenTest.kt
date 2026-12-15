@@ -6,6 +6,10 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.pukan.metroprague.domain.model.Direction
@@ -109,6 +113,43 @@ class SearchScreenTest {
         onNodeWithTag("DirectionRow_A_nemocnice-motol").performClick()
 
         assertEquals(expectedDirection, selectedDirection)
+    }
+
+    @Test
+    fun changingLineFilter_scrollsListBackToFirstStation() = runComposeUiTest {
+        val allStations = (1..40).map { i ->
+            Station(id = "s$i", name = "Station $i", lines = listOf(LinePosition(Line.B, i)))
+        }
+        var selectedLine by mutableStateOf<Line?>(Line.B)
+        var stations by mutableStateOf(allStations.drop(30))
+        setContent {
+            MetroPragueTheme {
+                SearchScreen(
+                    searchQuery = "",
+                    selectedLine = selectedLine,
+                    stations = stations,
+                    sheetState = null,
+                    onSearchQueryChange = {},
+                    onLineFilterChange = {},
+                    onStationSelected = {},
+                    onSheetDismissed = {},
+                    onToggleFavorite = {},
+                )
+            }
+        }
+
+        // Narrow results: their first station (s31) is the list's scroll anchor.
+        onNodeWithTag("StationItem_s31").assertIsDisplayed()
+
+        // The filter clears first and the wider results arrive afterwards, as from the ViewModel;
+        // s31 now sits far down the list and must not stay anchored on screen.
+        selectedLine = null
+        waitForIdle()
+        stations = allStations
+        waitForIdle()
+
+        onNodeWithTag("StationItem_s1").assertIsDisplayed()
+        onNodeWithTag("StationItem_s31").assertDoesNotExist()
     }
 
     private fun directionRow(

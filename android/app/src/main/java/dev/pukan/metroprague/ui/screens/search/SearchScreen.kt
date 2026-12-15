@@ -4,27 +4,29 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,7 +39,7 @@ import dev.pukan.metroprague.domain.model.Direction
 import dev.pukan.metroprague.domain.model.Line
 import dev.pukan.metroprague.domain.model.Station
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SearchScreen(
     searchQuery: String,
@@ -55,45 +57,56 @@ fun SearchScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(16.dp)
+            // No bottom padding: the list runs to the navigation bar (see its content padding).
+            .padding(start = 16.dp, top = 16.dp, end = 16.dp)
             .testTag("SearchScreen"),
     ) {
-        OutlinedTextField(
-            value = searchQuery,
-            onValueChange = onSearchQueryChange,
+        StationSearchBar(
+            query = searchQuery,
+            onQueryChange = onSearchQueryChange,
             modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("Search stations...") },
-            leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Search Icon") },
-            singleLine = true,
         )
 
-        Row(
+        LineFilterButtonGroup(
+            selectedLine = selectedLine,
+            onLineFilterChange = onLineFilterChange,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            FilterChip(
-                selected = selectedLine == null,
-                onClick = { onLineFilterChange(null) },
-                label = { Text("All") },
-            )
-            Line.entries.forEach { line ->
-                FilterChip(
-                    selected = selectedLine == line,
-                    onClick = { onLineFilterChange(line) },
-                    label = { Text("Line ${line.name}") },
-                )
+                .padding(top = 12.dp),
+        )
+
+        // Expressive segmented list: one rounded group whose outer corners are large and inner
+        // corners small; the station whose direction sheet is open is highlighted and fully rounded.
+        val openStationId = sheetState?.stationId?.takeIf { it.isNotEmpty() }
+        val listState = rememberLazyListState()
+        // The filtered list arrives after the query/line change, so the jump to the first result is
+        // tied to the new list itself: resetting earlier would let the lazy list keep the old first
+        // station anchored when the wider results arrive. Saved so returning to this screen keeps
+        // the scroll position.
+        var appliedFilterKey by rememberSaveable { mutableStateOf(filterKey(searchQuery, selectedLine)) }
+        val currentFilterKey = filterKey(searchQuery, selectedLine)
+        LaunchedEffect(stations) {
+            if (currentFilterKey != appliedFilterKey) {
+                appliedFilterKey = currentFilterKey
+                listState.requestScrollToItem(0)
             }
         }
-
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            state = listState,
+            modifier = Modifier
+                .fillMaxSize()
+                .testTag("StationList"),
+            // The gaps live inside the list, so rows scroll right up to the filter buttons and down
+            // to the navigation bar instead of being cut off at a blank margin.
+            contentPadding = PaddingValues(top = 12.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
         ) {
-            items(stations, key = { it.id }) { station ->
+            itemsIndexed(stations, key = { _, station -> station.id }) { index, station ->
                 StationItem(
                     station = station,
+                    index = index,
+                    count = stations.size,
+                    selected = station.id == openStationId,
                     onClick = { onStationSelected(station) },
                 )
             }
@@ -108,52 +121,61 @@ fun SearchScreen(
     )
 }
 
+private fun filterKey(searchQuery: String, selectedLine: Line?): String =
+    "$searchQuery|${selectedLine?.name.orEmpty()}"
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun StationItem(
     station: Station,
+    index: Int,
+    count: Int,
+    selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
+    SegmentedListItem(
+        selected = selected,
         onClick = onClick,
+        shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
+        colors = ListItemDefaults.segmentedColors(
+            // A step darker than the screen so the 4 dp inner and 16 dp outer corners stay visible.
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ),
         modifier = modifier
             .fillMaxWidth()
             .testTag("StationItem_${station.id}"),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceVariant,
-    ) {
-        Row(
-            modifier = Modifier
-                .padding(16.dp)
-                .fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            station.lines
-                .sortedBy { it.line.ordinal }
-                .forEach { linePosition ->
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(24.dp)
-                                .clip(CircleShape)
-                                .background(Color(linePosition.line.colorHex)),
-                        )
-                        Text(
-                            text = linePosition.line.name,
-                            style = MaterialTheme.typography.labelLarge,
-                        )
+        leadingContent = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                station.lines
+                    .sortedBy { it.line.ordinal }
+                    .forEach { linePosition ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(24.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(linePosition.line.colorHex)),
+                            )
+                            Text(
+                                text = linePosition.line.name,
+                                style = MaterialTheme.typography.labelLarge,
+                            )
+                        }
                     }
-                    Spacer(modifier = Modifier.width(8.dp))
-                }
-            Spacer(modifier = Modifier.width(16.dp))
-            Text(
-                text = station.name,
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
+            }
+        },
+    ) {
+        Text(
+            text = station.name,
+            style = MaterialTheme.typography.bodyLarge,
+        )
     }
 }
 
