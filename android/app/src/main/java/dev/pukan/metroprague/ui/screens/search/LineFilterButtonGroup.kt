@@ -28,10 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -122,10 +120,8 @@ private fun RowScope.LineFilterButton(
         modifier = Modifier
             .weight(weight.coerceAtLeast(MIN_WEIGHT))
             .testTag(testTag)
-            .semantics {
-                role = Role.RadioButton
-                contentDescription = accessibilityLabel
-            },
+            // Keeps ToggleButton's own checkbox role: tapping the selected line clears the filter.
+            .semantics { contentDescription = accessibilityLabel },
     ) {
         if (dotColor != null && !checked) {
             Box(

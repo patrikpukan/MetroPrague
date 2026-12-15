@@ -35,7 +35,7 @@
     <!-- Settings screen -->
     <string name="settings_title">Settings</string>
     <string name="settings_metro_data">Metro data</string>
-    <string name="settings_data_description">Stations and departures are saved on this device. Data updates only when you reload it. Departure snapshots expire after 5 minutes.</string>
+    <string name="settings_data_description">Stations and departures are saved on this device and reload automatically every 5 minutes while the app is open. Departure snapshots expire after 5 minutes.</string>
     <string name="settings_data_not_loaded">No metro data saved yet. Reload to load stations and departures.</string>
     <string name="settings_data_counts">%1$d stations · %2$d saved departures</string>
     <string name="settings_data_last_reload">Last reload: %1$s</string>

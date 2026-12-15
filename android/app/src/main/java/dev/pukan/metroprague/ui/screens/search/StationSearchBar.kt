@@ -53,7 +53,7 @@ fun StationSearchBar(
             trailingIcon = {
                 AnimatedVisibility(
                     visible = query.isNotEmpty(),
-                    enter = fadeIn(motionScheme.fastEffectsSpec()) + scaleIn(motionScheme.fastSpatialSpec()),
+                    enter = fadeIn(motionScheme.defaultEffectsSpec()) + scaleIn(motionScheme.defaultSpatialSpec()),
                     exit = fadeOut(motionScheme.fastEffectsSpec()) + scaleOut(motionScheme.fastSpatialSpec()),
                 ) {
                     IconButton(onClick = { onQueryChange("") }) {

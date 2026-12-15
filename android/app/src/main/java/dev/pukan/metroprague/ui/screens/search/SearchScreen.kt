@@ -52,6 +52,7 @@ fun SearchScreen(
     onSheetDismissed: () -> Unit,
     onToggleFavorite: (Direction) -> Unit,
     onDirectionSelected: (Direction) -> Unit = {},
+    resultsFilterKey: String = stationFilterKey(searchQuery, selectedLine),
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -79,15 +80,13 @@ fun SearchScreen(
         // corners small; the station whose direction sheet is open is highlighted and fully rounded.
         val openStationId = sheetState?.stationId?.takeIf { it.isNotEmpty() }
         val listState = rememberLazyListState()
-        // The filtered list arrives after the query/line change, so the jump to the first result is
-        // tied to the new list itself: resetting earlier would let the lazy list keep the old first
-        // station anchored when the wider results arrive. Saved so returning to this screen keeps
-        // the scroll position.
-        var appliedFilterKey by rememberSaveable { mutableStateOf(filterKey(searchQuery, selectedLine)) }
-        val currentFilterKey = filterKey(searchQuery, selectedLine)
-        LaunchedEffect(stations) {
-            if (currentFilterKey != appliedFilterKey) {
-                appliedFilterKey = currentFilterKey
+        // The key arrives in the same state as the list it filtered, so the jump to the first
+        // result lands on the new list (an earlier jump would let the lazy list keep the old first
+        // station anchored). Saved so returning to this screen keeps the scroll position.
+        var appliedFilterKey by rememberSaveable { mutableStateOf(resultsFilterKey) }
+        LaunchedEffect(resultsFilterKey) {
+            if (resultsFilterKey != appliedFilterKey) {
+                appliedFilterKey = resultsFilterKey
                 listState.requestScrollToItem(0)
             }
         }
@@ -120,9 +119,6 @@ fun SearchScreen(
         onDirectionSelected = onDirectionSelected,
     )
 }
-
-private fun filterKey(searchQuery: String, selectedLine: Line?): String =
-    "$searchQuery|${selectedLine?.name.orEmpty()}"
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -186,13 +182,14 @@ fun SearchScreenRoute(
 ) {
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val selectedLine by viewModel.selectedLine.collectAsStateWithLifecycle()
-    val stations by viewModel.filteredStations.collectAsStateWithLifecycle()
+    val results by viewModel.stationResults.collectAsStateWithLifecycle()
     val sheetState by viewModel.sheetState.collectAsStateWithLifecycle()
 
     SearchScreen(
         searchQuery = searchQuery,
         selectedLine = selectedLine,
-        stations = stations,
+        stations = results.stations,
+        resultsFilterKey = results.filterKey,
         sheetState = sheetState,
         onSearchQueryChange = viewModel::onSearchQueryChange,
         onLineFilterChange = viewModel::onLineFilterChange,

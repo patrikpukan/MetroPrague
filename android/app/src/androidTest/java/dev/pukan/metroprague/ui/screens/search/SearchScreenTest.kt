@@ -116,18 +116,50 @@ class SearchScreenTest {
     }
 
     @Test
-    fun changingLineFilter_scrollsListBackToFirstStation() = runComposeUiTest {
-        val allStations = (1..40).map { i ->
-            Station(id = "s$i", name = "Station $i", lines = listOf(LinePosition(Line.B, i)))
-        }
-        var selectedLine by mutableStateOf<Line?>(Line.B)
-        var stations by mutableStateOf(allStations.drop(30))
+    fun newFilterResults_scrollListBackToFirstStation() = runComposeUiTest {
+        val allStations = stations(1..40)
+        var results by mutableStateOf(StationResults(stationFilterKey("", null), allStations))
+        setSearchContent { results }
+
+        onNodeWithTag("StationList").performScrollToIndex(35)
+        onNodeWithTag("StationItem_s1").assertDoesNotExist()
+
+        // Results for a new filter in which the previously visible stations sit far down the list.
+        results = StationResults(stationFilterKey("", Line.B), stations(30..40) + stations(1..29))
+        waitForIdle()
+
+        onNodeWithTag("StationItem_s30").assertIsDisplayed()
+    }
+
+    @Test
+    fun catalogueUpdateWithSameFilter_keepsScrollPosition() = runComposeUiTest {
+        val key = stationFilterKey("", null)
+        var results by mutableStateOf(StationResults(key, stations(1..40)))
+        setSearchContent { results }
+
+        onNodeWithTag("StationList").performScrollToIndex(35)
+
+        // A background reload re-emits the catalogue under the same filter.
+        results = StationResults(key, stations(1..41))
+        waitForIdle()
+
+        onNodeWithTag("StationItem_s1").assertDoesNotExist()
+        onNodeWithTag("StationItem_s36").assertIsDisplayed()
+    }
+
+    private fun stations(ids: IntRange) = ids.map { i ->
+        Station(id = "s$i", name = "Station $i", lines = listOf(LinePosition(Line.B, i)))
+    }
+
+    private fun androidx.compose.ui.test.ComposeUiTest.setSearchContent(results: () -> StationResults) {
         setContent {
             MetroPragueTheme {
+                val current = results()
                 SearchScreen(
                     searchQuery = "",
-                    selectedLine = selectedLine,
-                    stations = stations,
+                    selectedLine = null,
+                    stations = current.stations,
+                    resultsFilterKey = current.filterKey,
                     sheetState = null,
                     onSearchQueryChange = {},
                     onLineFilterChange = {},
@@ -137,19 +169,6 @@ class SearchScreenTest {
                 )
             }
         }
-
-        // Narrow results: their first station (s31) is the list's scroll anchor.
-        onNodeWithTag("StationItem_s31").assertIsDisplayed()
-
-        // The filter clears first and the wider results arrive afterwards, as from the ViewModel;
-        // s31 now sits far down the list and must not stay anchored on screen.
-        selectedLine = null
-        waitForIdle()
-        stations = allStations
-        waitForIdle()
-
-        onNodeWithTag("StationItem_s1").assertIsDisplayed()
-        onNodeWithTag("StationItem_s31").assertDoesNotExist()
     }
 
     private fun directionRow(
