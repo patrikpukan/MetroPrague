@@ -33,6 +33,18 @@ data class DirectionSheetUiState(
     val stationId: String = "",
 )
 
+/**
+ * One filtered result list. [filterKey] identifies the query and line it was filtered with, so the
+ * screen can scroll to the top exactly when results for a new filter arrive, even if the list is
+ * unchanged, and never because the station catalogue alone changed.
+ */
+data class StationResults(
+    val filterKey: String,
+    val stations: List<Station>,
+)
+
+internal fun stationFilterKey(query: String, line: Line?): String = "$query|${line?.name.orEmpty()}"
+
 data class DirectionRowUiState(
     val direction: Direction,
     val lineLetter: String,
@@ -58,20 +70,24 @@ class SearchViewModel @Inject constructor(
 
     private val _selectedStationId = MutableStateFlow<String?>(null)
 
-    val filteredStations: StateFlow<List<Station>> = combine(
+    /** Filtered stations, emitted together with the filter that produced them. */
+    val stationResults: StateFlow<StationResults> = combine(
         stationRepository.getStations(),
         _searchQuery,
         _selectedLine,
     ) { stations, query, line ->
-        stations.filter { station ->
-            val matchesLine = line == null || station.lines.any { it.line == line }
-            val matchesQuery = station.name.contains(query, ignoreCase = true)
-            matchesLine && matchesQuery
-        }
+        StationResults(
+            filterKey = stationFilterKey(query, line),
+            stations = stations.filter { station ->
+                val matchesLine = line == null || station.lines.any { it.line == line }
+                val matchesQuery = station.name.contains(query, ignoreCase = true)
+                matchesLine && matchesQuery
+            },
+        )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = emptyList(),
+        initialValue = StationResults(stationFilterKey("", null), emptyList()),
     )
 
     @OptIn(ExperimentalCoroutinesApi::class)

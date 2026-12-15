@@ -166,6 +166,28 @@ class SearchViewModelTest {
         assertFalse(rowFor(viewModel, direction.terminusStationId).isFavorite)
     }
 
+    @Test
+    fun `station results carry a new filter key even when the matches are unchanged`() = runTest {
+        val viewModel = viewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.stationResults.collect {} }
+
+        viewModel.onSearchQueryChange("mu")
+        runCurrent()
+        val lower = viewModel.stationResults.value
+        viewModel.onSearchQueryChange("MU")
+        runCurrent()
+        val upper = viewModel.stationResults.value
+
+        assertEquals(lower.stations, upper.stations)
+        assertEquals(stationFilterKey("mu", null), lower.filterKey)
+        assertEquals(stationFilterKey("MU", null), upper.filterKey)
+
+        viewModel.onLineFilterChange(Line.C)
+        runCurrent()
+        assertEquals(stationFilterKey("MU", Line.C), viewModel.stationResults.value.filterKey)
+        assertEquals(listOf(muzeum), viewModel.stationResults.value.stations)
+    }
+
     private fun kotlinx.coroutines.test.TestScope.collectSheetState(viewModel: SearchViewModel) {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.sheetState.collect {}

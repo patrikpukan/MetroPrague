@@ -38,4 +38,20 @@ class SwipeToRemoveCardTest {
         assertEquals(200f, calculateDetentOffset(200f, width, isArmed = true), 0.001f)
         assertEquals(width, calculateDetentOffset(500f, width, isArmed = true), 0.001f)
     }
+
+    @Test
+    fun `calculateRevealProgress starts at zero and reaches one at the arming detent`() {
+        val width = 400f
+        val armVisual = calculateDetentOffset(width * DETENT_ARM_FRACTION, width, isArmed = false)
+        assertEquals(0f, calculateRevealProgress(0f, width, isArmed = false), 0.001f)
+        assertEquals(0.5f, calculateRevealProgress(armVisual / 2, width, isArmed = false), 0.001f)
+        assertEquals(1f, calculateRevealProgress(armVisual, width, isArmed = false), 0.001f)
+        assertEquals(1f, calculateRevealProgress(width, width, isArmed = false), 0.001f)
+    }
+
+    @Test
+    fun `calculateRevealProgress is full once armed and zero without width`() {
+        assertEquals(1f, calculateRevealProgress(10f, 400f, isArmed = true), 0.001f)
+        assertEquals(0f, calculateRevealProgress(10f, 0f, isArmed = false), 0.001f)
+    }
 }

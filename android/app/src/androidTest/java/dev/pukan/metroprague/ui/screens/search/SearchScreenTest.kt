@@ -6,6 +6,10 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.pukan.metroprague.domain.model.Direction
@@ -109,6 +113,62 @@ class SearchScreenTest {
         onNodeWithTag("DirectionRow_A_nemocnice-motol").performClick()
 
         assertEquals(expectedDirection, selectedDirection)
+    }
+
+    @Test
+    fun newFilterResults_scrollListBackToFirstStation() = runComposeUiTest {
+        val allStations = stations(1..40)
+        var results by mutableStateOf(StationResults(stationFilterKey("", null), allStations))
+        setSearchContent { results }
+
+        onNodeWithTag("StationList").performScrollToIndex(35)
+        onNodeWithTag("StationItem_s1").assertDoesNotExist()
+
+        // Results for a new filter in which the previously visible stations sit far down the list.
+        results = StationResults(stationFilterKey("", Line.B), stations(30..40) + stations(1..29))
+        waitForIdle()
+
+        onNodeWithTag("StationItem_s30").assertIsDisplayed()
+    }
+
+    @Test
+    fun catalogueUpdateWithSameFilter_keepsScrollPosition() = runComposeUiTest {
+        val key = stationFilterKey("", null)
+        var results by mutableStateOf(StationResults(key, stations(1..40)))
+        setSearchContent { results }
+
+        onNodeWithTag("StationList").performScrollToIndex(35)
+
+        // A background reload re-emits the catalogue under the same filter.
+        results = StationResults(key, stations(1..41))
+        waitForIdle()
+
+        onNodeWithTag("StationItem_s1").assertDoesNotExist()
+        onNodeWithTag("StationItem_s36").assertIsDisplayed()
+    }
+
+    private fun stations(ids: IntRange) = ids.map { i ->
+        Station(id = "s$i", name = "Station $i", lines = listOf(LinePosition(Line.B, i)))
+    }
+
+    private fun androidx.compose.ui.test.ComposeUiTest.setSearchContent(results: () -> StationResults) {
+        setContent {
+            MetroPragueTheme {
+                val current = results()
+                SearchScreen(
+                    searchQuery = "",
+                    selectedLine = null,
+                    stations = current.stations,
+                    resultsFilterKey = current.filterKey,
+                    sheetState = null,
+                    onSearchQueryChange = {},
+                    onLineFilterChange = {},
+                    onStationSelected = {},
+                    onSheetDismissed = {},
+                    onToggleFavorite = {},
+                )
+            }
+        }
     }
 
     private fun directionRow(
