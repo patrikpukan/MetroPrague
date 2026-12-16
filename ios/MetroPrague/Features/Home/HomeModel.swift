@@ -29,6 +29,9 @@ final class HomeModel {
         self.timeZone = timeZone
     }
 
+    /// Whether the favorite stations' boards are being downloaded.
+    var isRefreshing: Bool { metroData.isRefreshingFavorites }
+
     /// Favorites whose station or direction no longer exists are omitted.
     func rows(at now: Date) -> [FavoriteRowContent] {
         let stations = metroData.stations

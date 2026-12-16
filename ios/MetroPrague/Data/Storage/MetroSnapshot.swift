@@ -39,4 +39,11 @@ nonisolated struct LoadedSnapshot: Sendable {
         }
         self.boards = boards
     }
+
+    /// Pairs `snapshot` with boards already parsed from it, so a partial update re-parses
+    /// only what changed.
+    init(snapshot: MetroSnapshot, boards: [String: DepartureBoard]) {
+        self.snapshot = snapshot
+        self.boards = boards
+    }
 }

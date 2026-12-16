@@ -24,4 +24,27 @@ nonisolated protocol MetroDataSource: Sendable {
 
     /// The board of `stationID` at `now`, with the time-based rules applied.
     func board(for stationID: String, in data: LoadedSnapshot?, at now: Date) -> DepartureBoard
+
+    /// The stations of `stationIDs` whose saved boards `refreshBoards(stationIDs:in:)` would
+    /// request now, in the given order and without duplicates. Never makes a request.
+    func stationIDsDueForRefresh(_ stationIDs: [String], in data: LoadedSnapshot) -> [String]
+
+    /// Downloads the boards of the due stations among `stationIDs` and saves them into `data`'s
+    /// snapshot, without reloading the catalogue or other stations. Returns the updated
+    /// snapshot, or `nil` when nothing changed. Per-station failures keep the saved board.
+    func refreshBoards(stationIDs: [String], in data: LoadedSnapshot) async throws
+        -> LoadedSnapshot?
+}
+
+// Sources that cannot download (mock builds, test fakes) never refresh boards.
+nonisolated extension MetroDataSource {
+    func stationIDsDueForRefresh(_ stationIDs: [String], in data: LoadedSnapshot) -> [String] {
+        []
+    }
+
+    func refreshBoards(stationIDs: [String], in data: LoadedSnapshot) async throws
+        -> LoadedSnapshot?
+    {
+        nil
+    }
 }

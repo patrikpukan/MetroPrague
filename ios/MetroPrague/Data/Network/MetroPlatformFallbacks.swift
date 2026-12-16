@@ -73,6 +73,11 @@ nonisolated enum MetroPlatformFallbacks {
             .map { MetroPlatform(id: $0.id, stationID: stationID, line: $0.line) }
     }
 
+    /// The fallback platform IDs of `stationID`, empty for an unknown station.
+    static func stopIDs(for stationID: String) -> [String] {
+        byStation[stationID]?.map(\.id) ?? []
+    }
+
     private static func a(_ ids: String...) -> [(id: String, line: Line)] { ids.map { ($0, .a) } }
     private static func b(_ ids: String...) -> [(id: String, line: Line)] { ids.map { ($0, .b) } }
     private static func c(_ ids: String...) -> [(id: String, line: Line)] { ids.map { ($0, .c) } }

@@ -34,6 +34,15 @@ struct FavoritesStoreTests {
         #expect(store.favorites == [muzeumToDepo, florencToLetnany, muzeumToMotol])
     }
 
+    @Test("Station IDs are in favorites order, each once")
+    func stationIDs() {
+        let store = FavoritesStore(defaults: defaults)
+        store.add(florencToLetnany)
+        store.add(muzeumToDepo)
+        store.add(muzeumToMotol)
+        #expect(store.stationIDs == ["florenc", "muzeum"])
+    }
+
     @Test("Remove and toggle change only the matching key")
     func removeAndToggle() {
         let store = FavoritesStore(defaults: defaults)
