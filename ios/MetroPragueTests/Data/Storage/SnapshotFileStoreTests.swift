@@ -29,6 +29,16 @@ struct SnapshotFileStoreTests {
         #expect(store.read() == saved)
     }
 
+    @Test("A write replaces the saved file and returns once it is committed")
+    func replaces() throws {
+        try store.write(try snapshot())
+        let newer = MetroSnapshot(
+            catalogue: try MetroTestData.catalogue(), boards: [:],
+            reloadedAt: Date(timeIntervalSince1970: 456), departureCount: 0)
+        try store.write(newer)
+        #expect(store.read() == newer)
+    }
+
     @Test("The file is excluded from backups")
     func excludedFromBackup() throws {
         try store.write(try snapshot())

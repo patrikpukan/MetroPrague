@@ -18,6 +18,12 @@ final class FavoritesStore {
         favorites = Self.decode(defaults.string(forKey: Self.defaultsKey))
     }
 
+    /// The favorite stations in favorites order, each once.
+    var stationIDs: [String] {
+        var seen = Set<String>()
+        return favorites.map(\.stationID).filter { seen.insert($0).inserted }
+    }
+
     func contains(_ key: FavoriteKey) -> Bool {
         favorites.contains(key)
     }

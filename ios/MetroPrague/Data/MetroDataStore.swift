@@ -32,19 +32,24 @@ nonisolated struct MetroDataStatus: Hashable, Sendable {
 /// The app's metro data: stations, saved boards, and the reload.
 ///
 /// It reads the saved snapshot once at launch. It never decides on its own when to download:
-/// Settings calls `reload()`, and `MetroAutoReloader` calls `reloadAndWait()` while the app is
-/// visible.
+/// Settings calls `reload()`, `MetroAutoReloader` calls `reloadAndWait()` while the app is
+/// visible, and `RootTabView` calls `refreshFavorites(_:)` when Home opens. A reload and a
+/// favorite refresh never run at the same time.
 @Observable
 final class MetroDataStore {
     /// The saved catalogue's stations, or the bundled network before the first reload.
     private(set) var stations: [Station]
     private(set) var phase = MetroReloadPhase.idle
     private(set) var error: MetroReloadError?
+    /// Whether a favorite refresh is downloading boards. Only set once at least one board is
+    /// due, so returning to Home within the cooldown shows no progress.
+    private(set) var isRefreshingFavorites = false
     private var data: LoadedSnapshot?
 
     @ObservationIgnored private let source: any MetroDataSource
     @ObservationIgnored private var loadTask: Task<Void, Never>?
     @ObservationIgnored private var reloadTask: Task<Void, Never>?
+    @ObservationIgnored private var refreshTask: Task<Void, Never>?
     /// Callers of `reloadAndWait()` waiting for the running reload, by caller.
     @ObservationIgnored private var reloadWaiters: [UUID: CheckedContinuation<Void, Never>] = [:]
 
@@ -85,12 +90,15 @@ final class MetroDataStore {
 
     /// Starts a reload and returns immediately. The store owns the work, so leaving Settings
     /// does not cancel it. Calls while a reload is running, or when the source cannot reload,
-    /// are ignored. A failure keeps the previous snapshot and sets `error`.
+    /// are ignored. A running favorite refresh finishes first, so the reload is never dropped.
+    /// A failure keeps the previous snapshot and sets `error`.
     func reload() {
         guard source.canReload, reloadTask == nil else { return }
         error = nil
         phase = .loadingCatalogue
         reloadTask = Task {
+            // One paced request per due favorite; the reload then saves on top of its result.
+            await refreshTask?.value
             do {
                 let loaded = try await source.reload { phase in
                     self.phase = phase
@@ -127,6 +135,30 @@ final class MetroDataStore {
         } onCancel: {
             Task { @MainActor in self.resumeReloadWaiter(id) }
         }
+    }
+
+    /// Downloads the boards of `stationIDs` that are due (see
+    /// `MetroDataSource.stationIDsDueForRefresh(_:in:)`) and returns when done. Waits for the
+    /// saved data first, so a refresh at launch is not skipped. Does nothing without saved data
+    /// (the automatic reload downloads everything then), while a reload or another refresh
+    /// runs, or when the calling task was cancelled meanwhile. Failures are silent: `error` and
+    /// `phase` belong to the full reload. The refresh keeps running if the caller is cancelled.
+    func refreshFavorites(_ stationIDs: [String]) async {
+        await loadSavedData()
+        guard !Task.isCancelled, reloadTask == nil, refreshTask == nil, let data else { return }
+        let due = source.stationIDsDueForRefresh(stationIDs, in: data)
+        guard !due.isEmpty else { return }
+
+        isRefreshingFavorites = true
+        let task = Task {
+            if let refreshed = try? await source.refreshBoards(stationIDs: due, in: data) {
+                apply(refreshed)
+            }
+            isRefreshingFavorites = false
+            refreshTask = nil
+        }
+        refreshTask = task
+        await task.value
     }
 
     /// Waits until the current reload, if any, has finished.

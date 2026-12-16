@@ -3,8 +3,10 @@ import Synchronization
 
 @testable import MetroPrague
 
-/// A data source with scripted reloads, for tests of the store's waiting and of the automatic
-/// reload. Saved data and reloaded snapshots are empty apart from their reload time.
+/// A data source with scripted reloads and favorite refreshes, for tests of the store's waiting
+/// and of the automatic reload. Saved data and reloaded snapshots are empty apart from their
+/// reload time; every requested station is due for a refresh, and a successful refresh adds
+/// one departure per station to `departureCount`.
 nonisolated final class FakeMetroDataSource: MetroDataSource {
     enum Outcome: Sendable {
         /// Returns a snapshot reloaded now.
@@ -15,9 +17,23 @@ nonisolated final class FakeMetroDataSource: MetroDataSource {
         case hang
     }
 
+    enum RefreshOutcome: Sendable {
+        case succeed
+        /// Fails with HTTP 500.
+        case fail
+        /// Waits until `finishHangingRefreshes()`, then succeeds.
+        case hang
+    }
+
     private struct State {
         var outcome: Outcome
+        var refreshOutcome: RefreshOutcome
         var reloadTimes: [Date] = []
+        var refreshCalls: [[String]] = []
+        /// "reload", "refresh", and "refreshed" (a refresh returning), in order.
+        var events: [String] = []
+        var hangingRefreshes: [CheckedContinuation<Void, Never>] = []
+        var hangingRefreshWatchers = CountWaiters()
         var loadCalls = 0
         var isLoadGated: Bool
         var loadWaiters: [CheckedContinuation<Void, Never>] = []
@@ -39,18 +55,23 @@ nonisolated final class FakeMetroDataSource: MetroDataSource {
         canReload: Bool = true,
         savedReloadedAt: Date? = nil,
         outcome: Outcome = .succeed,
+        refreshOutcome: RefreshOutcome = .succeed,
         gatesLoad: Bool = false,
         now: @escaping @Sendable () -> Date
     ) {
         self.canReload = canReload
         self.savedReloadedAt = savedReloadedAt
         self.now = now
-        state = Mutex(State(outcome: outcome, isLoadGated: gatesLoad))
+        state = Mutex(
+            State(outcome: outcome, refreshOutcome: refreshOutcome, isLoadGated: gatesLoad))
     }
 
     /// When each reload started.
     var reloadTimes: [Date] { state.withLock { $0.reloadTimes } }
     var loadCalls: Int { state.withLock { $0.loadCalls } }
+    /// The station IDs of each `refreshBoards` call.
+    var refreshCalls: [[String]] { state.withLock { $0.refreshCalls } }
+    var events: [String] { state.withLock { $0.events } }
 
     func loadSnapshot() async -> LoadedSnapshot? {
         await withCheckedContinuation { continuation in
@@ -97,6 +118,7 @@ nonisolated final class FakeMetroDataSource: MetroDataSource {
             // lock, so `finishHangingReloads()` either sees this reload or ran before it.
             let ready: [CheckedContinuation<Void, Never>] = state.withLock { state in
                 state.reloadTimes.append(started)
+                state.events.append("reload")
                 outcome = state.outcome
                 guard outcome == .hang else { return [continuation] }
                 state.hangingReloads.append(continuation)
@@ -128,6 +150,57 @@ nonisolated final class FakeMetroDataSource: MetroDataSource {
             return $0.hangingReloads
         }
         for reload in reloads { reload.resume() }
+    }
+
+    func stationIDsDueForRefresh(_ stationIDs: [String], in data: LoadedSnapshot) -> [String] {
+        stationIDs
+    }
+
+    func refreshBoards(stationIDs: [String], in data: LoadedSnapshot) async throws
+        -> LoadedSnapshot?
+    {
+        var outcome = RefreshOutcome.succeed
+        await withCheckedContinuation { continuation in
+            // As in `reload`: recording and holding a hanging refresh happen under one lock.
+            let ready: [CheckedContinuation<Void, Never>] = state.withLock { state in
+                state.refreshCalls.append(stationIDs)
+                state.events.append("refresh")
+                outcome = state.refreshOutcome
+                guard outcome == .hang else { return [continuation] }
+                state.hangingRefreshes.append(continuation)
+                return state.hangingRefreshWatchers.takeReached(
+                    current: state.hangingRefreshes.count)
+            }
+            for waiter in ready { waiter.resume() }
+        }
+        state.withLock { $0.events.append("refreshed") }
+        if outcome == .fail { throw GolemioError.http(500) }
+        let snapshot = data.snapshot
+        return LoadedSnapshot(
+            snapshot: MetroSnapshot(
+                catalogue: snapshot.catalogue, boards: snapshot.boards,
+                reloadedAt: snapshot.reloadedAt,
+                departureCount: snapshot.departureCount + stationIDs.count))
+    }
+
+    /// Returns once `count` refreshes are hanging.
+    func waitForHangingRefreshes(count: Int = 1) async {
+        await withCheckedContinuation { continuation in
+            let reached = state.withLock {
+                $0.hangingRefreshWatchers.add(
+                    continuation, target: count, current: $0.hangingRefreshes.count)
+            }
+            if reached { continuation.resume() }
+        }
+    }
+
+    /// Lets every hanging refresh succeed.
+    func finishHangingRefreshes() {
+        let refreshes = state.withLock {
+            defer { $0.hangingRefreshes = [] }
+            return $0.hangingRefreshes
+        }
+        for refresh in refreshes { refresh.resume() }
     }
 
     func board(for stationID: String, in data: LoadedSnapshot?, at now: Date) -> DepartureBoard {

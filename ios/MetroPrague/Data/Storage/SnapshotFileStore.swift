@@ -25,10 +25,13 @@ nonisolated struct SnapshotFileStore: Sendable {
         try FileManager.default.createDirectory(
             at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Self.encoder.encode(snapshot).write(to: url, options: .atomic)
+        // The atomic write is the commit point: the new snapshot is on disk now. Excluding it from
+        // backups is best-effort, because failing to set the flag must not report a committed
+        // snapshot as failed.
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
         var fileURL = url
-        try fileURL.setResourceValues(values)
+        try? fileURL.setResourceValues(values)
     }
 
     private static var encoder: JSONEncoder {

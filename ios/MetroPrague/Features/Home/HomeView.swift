@@ -64,6 +64,14 @@ private struct HomeContent: View {
                 }
             }
             .navigationTitle("Favorites")
+            .toolbar {
+                if model.isRefreshing {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        ProgressView()
+                            .accessibilityLabel("Refreshing favorites")
+                    }
+                }
+            }
         }
     }
 }
