@@ -100,11 +100,13 @@ private struct DeparturesUnavailableView: View {
 
 #if DEBUG
     private func previewView(
+        _ name: String,
         isFavorite: Bool = false,
         _ board: @escaping @Sendable (String, Date) -> DepartureBoard
     ) -> some View {
         let route = DepartureRoute(stationID: "andel", line: .b, terminusStationID: "zlicin")
-        let suiteName = "StationDeparturesViewPreview"
+        // One suite per preview, so previews never reset each other's favorites.
+        let suiteName = "StationDeparturesViewPreview.\(name)"
         let defaults = UserDefaults(suiteName: suiteName)!
         defaults.removePersistentDomain(forName: suiteName)
         let favorites = FavoritesStore(defaults: defaults)
@@ -123,22 +125,25 @@ private struct DeparturesUnavailableView: View {
     }
 
     #Preview("Departures") {
-        previewView(isFavorite: true) { stationID, now in
+        // Times are fixed when the preview starts, so countdowns tick and the 15-second train
+        // departs and slides out.
+        let start = Date.now
+        return previewView("Departures", isFavorite: true) { stationID, _ in
             DepartureBoard(
                 stationID: stationID,
-                departures: [10, 70, 200, 600, 4000, 5000].enumerated().map { index, seconds in
+                departures: [10, 15, 200, 600, 4000, 5000].enumerated().map { index, seconds in
                     Departure(
                         tripID: "\(index)", line: .b,
                         headsign: index == 1 ? "Nové Butovice" : "Zličín",
-                        scheduled: now.addingTimeInterval(seconds), predicted: nil,
+                        scheduled: start.addingTimeInterval(seconds), predicted: nil,
                         delaySeconds: nil, isAtStop: index == 0, isCanceled: index == 3)
                 },
-                fetchedAt: now)
+                fetchedAt: start)
         }
     }
 
     #Preview("Not a favorite") {
-        previewView { stationID, now in
+        previewView("Not a favorite") { stationID, now in
             DepartureBoard(
                 stationID: stationID,
                 departures: [
@@ -152,20 +157,20 @@ private struct DeparturesUnavailableView: View {
     }
 
     #Preview("Stale") {
-        previewView { stationID, now in
+        previewView("Stale") { stationID, now in
             DepartureBoard(
                 stationID: stationID, departures: [], fetchedAt: now.addingTimeInterval(-600))
         }
     }
 
     #Preview("Unavailable") {
-        previewView { stationID, _ in
+        previewView("Unavailable") { stationID, _ in
             DepartureBoard(stationID: stationID, departures: [], isUnavailable: true)
         }
     }
 
     #Preview("No service") {
-        previewView { stationID, now in
+        previewView("No service") { stationID, now in
             DepartureBoard(stationID: stationID, departures: [], fetchedAt: now)
         }
     }
