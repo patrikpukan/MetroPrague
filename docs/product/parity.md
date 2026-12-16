@@ -11,5 +11,5 @@ Last reviewed: 2026-12-13
 | [Station search and direction picker](features/station-search.md) | done | done | 2026-11-13 |
 | [Favorite station directions on Home](features/favorites-home.md) | done | behind spec | 2026-12-13 |
 | [Station departures](features/station-departures.md) | done | behind spec | 2026-12-13 |
-| [Settings](features/settings.md) | done | behind spec | 2026-12-16 |
+| [Settings](features/settings.md) | done | done | 2026-12-16 |
 | [Metro data sync](features/metro-data-sync.md) | done | behind spec | 2026-12-15 |

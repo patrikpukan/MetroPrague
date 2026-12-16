@@ -1,6 +1,6 @@
 import Foundation
 
-/// The app's version and build number, shown in Settings as "1.0 (1)".
+/// The app's version and build number, shown in Settings as "1.0.0 (1)".
 nonisolated struct AppVersion: Sendable {
     let version: String
     let build: String

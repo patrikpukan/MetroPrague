@@ -9,7 +9,7 @@ struct ChangelogEntry: Identifiable {
 
     static let all = [
         ChangelogEntry(
-            version: "1.0",
+            version: "1.0.0",
             notes: [
                 "Initial release.",
                 "Metro Prague line and station search.",
