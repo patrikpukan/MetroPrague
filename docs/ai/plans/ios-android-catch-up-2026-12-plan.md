@@ -87,9 +87,11 @@ style (see PR 6).
    `accessibilityLabel` that speaks the same value as minutes and seconds
    (`Duration.seconds(...).formatted(.units(allowed: [.minutes, .seconds], width: .wide))`). The
    text shown stays `M:SS`, so the Must-match "time text remains available as text" rule holds.
-5. **Diacritics: `range(of:options: [.caseInsensitive, .diacriticInsensitive])`, not
-   `localizedStandardContains`.** The latter also depends on the current locale; the explicit
-   options are deterministic and match Android's NFD + strip-marks + lowercase fold.
+5. **Diacritics: Android's exact fold, in `Domain/StationNameMatching.swift`.** Decompose
+   (NFD), drop every Unicode mark, lowercase without a locale, then compare substrings; a query
+   that folds to nothing matches everything. Not `.diacriticInsensitive` (it also folds
+   characters such as the "ﬂ" ligature, which Android keeps) and not `localizedStandardContains`
+   (locale-dependent). Changed after the PR #29 review.
 6. **Visibility = scene not in background.** Android runs while the activity is `STARTED`
    (visible). On iOS, `.inactive` is still visible (Control Center, app switcher), so the
    auto-reload loop runs while `scenePhase != .background` and is cancelled on `.background`.
@@ -178,9 +180,8 @@ work; run `scripts/ios.sh build`, `scripts/ios.sh test`, `scripts/ios.sh lint`; 
 
 ### PR 1 — `feat(ios): match station names without diacritics` (G3)
 
-- `Features/Search/SearchModel.swift`: in `filteredStations`, use
-  `station.name.range(of: query, options: [.caseInsensitive, .diacriticInsensitive])`; update the
-  doc comment.
+- `Domain/StationNameMatching.swift` (Decision 5); `Features/Search/SearchModel.swift` uses it in
+  `filteredStations`.
 - Tests (`MetroPragueTests/Features/Search/SearchModelTests.swift`, mirror
   `StationNameMatchingTest.kt` and the new cases in `SearchViewModelTest.kt`): parameterized
   `"zlicin"`, `"ZLICIN"`, `"Zličín"`, `"nadrazi hol"` find their stations; `"zlx"` finds none;

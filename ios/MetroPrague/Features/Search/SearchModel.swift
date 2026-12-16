@@ -30,9 +30,7 @@ final class SearchModel {
         metroData.stations.filter { station in
             let matchesLine = selectedLine.map { line in station.lines.contains { $0.line == line }
             }
-            let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
-            let matchesQuery =
-                query.isEmpty || station.name.range(of: query, options: options) != nil
+            let matchesQuery = StationNameMatching.matches(station.name, query: query)
             return matchesLine != false && matchesQuery
         }
     }
