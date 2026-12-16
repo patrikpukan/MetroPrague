@@ -346,6 +346,46 @@ struct MetroDataStoreTests {
         #expect(store.status.departureCount == 1)
     }
 
+    @Test("A refresh cancelled while saved data loads is skipped")
+    func refreshCancelledDuringLoad() async {
+        let savedAt = now
+        let source = FakeMetroDataSource(
+            savedReloadedAt: savedAt, gatesLoad: true, now: { savedAt })
+        let store = MetroDataStore(source: source)
+
+        let refresh = Task { await store.refreshFavorites(["andel"]) }
+        await source.waitForGatedLoads()
+        refresh.cancel()
+
+        source.finishLoading()
+        await refresh.value
+        #expect(source.refreshCalls.isEmpty)
+        #expect(!store.isRefreshingFavorites)
+        #expect(store.status.departureCount == 0)
+        #expect(store.status.reloadedAt == savedAt)
+    }
+
+    @Test("A refresh cancelled once started runs to completion and is applied")
+    func refreshCancelledOnceStarted() async {
+        let savedAt = now
+        let source = FakeMetroDataSource(
+            savedReloadedAt: savedAt, refreshOutcome: .hang, now: { savedAt })
+        let store = MetroDataStore(source: source)
+
+        let refresh = Task { await store.refreshFavorites(["andel", "muzeum"]) }
+        await source.waitForHangingRefreshes()
+        refresh.cancel()
+        #expect(store.isRefreshingFavorites)
+
+        source.finishHangingRefreshes()
+        // The caller keeps waiting for the refresh it started, so this returns once applied.
+        await refresh.value
+        #expect(source.refreshCalls == [["andel", "muzeum"]])
+        #expect(source.events == ["refresh", "refreshed"])
+        #expect(store.status.departureCount == 2)
+        #expect(!store.isRefreshingFavorites)
+    }
+
     @Test(
         "A favorite refresh never changes the reload's error or phase",
         arguments: [FakeMetroDataSource.RefreshOutcome.fail, .succeed])

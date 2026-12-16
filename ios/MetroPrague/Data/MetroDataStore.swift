@@ -97,7 +97,7 @@ final class MetroDataStore {
         error = nil
         phase = .loadingCatalogue
         reloadTask = Task {
-            // At most a few paced requests; the reload then saves on top of its result.
+            // One paced request per due favorite; the reload then saves on top of its result.
             await refreshTask?.value
             do {
                 let loaded = try await source.reload { phase in

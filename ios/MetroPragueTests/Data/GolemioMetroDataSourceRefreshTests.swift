@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 
 @testable import MetroPrague
@@ -65,7 +66,7 @@ struct GolemioMetroDataSourceRefreshTests {
 
     /// Answers each board request by its station.
     private func transport(
-        _ reply: @escaping @Sendable (String?) -> FakeTransport.Reply
+        _ reply: @escaping @Sendable (String?) async -> FakeTransport.Reply
     ) -> FakeTransport {
         let catalogue = catalogue
         return FakeTransport { request in
@@ -73,7 +74,7 @@ struct GolemioMetroDataSourceRefreshTests {
                 URLComponents(url: request.url!, resolvingAgainstBaseURL: false)?
                 .queryItems ?? []
             let stopID = items.first { $0.name == "ids[]" }?.value
-            return reply(catalogue.platforms.first { $0.id == stopID }?.stationID)
+            return await reply(catalogue.platforms.first { $0.id == stopID }?.stationID)
         }
     }
 
@@ -199,15 +200,26 @@ struct GolemioMetroDataSourceRefreshTests {
         #expect(Set(refreshed.boards.keys) == ["andel", "muzeum", "haje"])
     }
 
-    @Test("Every refreshed board is saved in one snapshot file")
+    @Test("Every refreshed board is saved in one snapshot file, after the last request")
     func savedOnce() async throws {
-        let transport = transport { _ in .json(MetroTestData.board) }
-        #expect(fileStore.read() == nil)
+        let prior = oldData(["andel", "muzeum"])
+        try fileStore.write(prior.snapshot)
+        let gate = RequestGate()
+        let transport = transport { stationID in
+            if stationID == "muzeum" { await gate.hold() }
+            return .json(MetroTestData.board)
+        }
 
-        let refreshed = try #require(
-            try await source(transport).refreshBoards(
-                stationIDs: ["andel", "muzeum"], in: oldData(["andel", "muzeum"])))
+        let refresh = Task { [source = source(transport)] in
+            try await source.refreshBoards(stationIDs: ["andel", "muzeum"], in: prior)
+        }
+        await gate.waitUntilHeld()
+        // Anděl's board has been downloaded, but nothing is saved until every request is done.
+        #expect(requestedStations(transport) == ["andel", "muzeum"])
+        #expect(fileStore.read() == prior.snapshot)
 
+        gate.release()
+        let refreshed = try #require(try await refresh.value)
         let saved = try #require(fileStore.read())
         #expect(saved == refreshed.snapshot)
         #expect(saved.boards["andel"]?.fetchedAt == now)
@@ -227,5 +239,47 @@ struct GolemioMetroDataSourceRefreshTests {
         #expect(try await source(failing).refreshBoards(stationIDs: ["andel"], in: old) == nil)
         #expect(requestedStations(failing) == ["andel"])
         #expect(fileStore.read() == nil)
+    }
+}
+
+/// Holds one transport request until `release()`, and lets the test wait until it is held.
+private nonisolated final class RequestGate: Sendable {
+    private struct State {
+        var held: CheckedContinuation<Void, Never>?
+        var isReleased = false
+        var watchers = CountWaiters()
+    }
+
+    private let state = Mutex(State())
+
+    /// Suspends the calling request until `release()`.
+    func hold() async {
+        await withCheckedContinuation { continuation in
+            let ready: [CheckedContinuation<Void, Never>] = state.withLock { state in
+                guard !state.isReleased else { return [continuation] }
+                state.held = continuation
+                return state.watchers.takeReached(current: 1)
+            }
+            for waiter in ready { waiter.resume() }
+        }
+    }
+
+    /// Returns once a request is held.
+    func waitUntilHeld() async {
+        await withCheckedContinuation { continuation in
+            let reached = state.withLock {
+                $0.watchers.add(continuation, target: 1, current: $0.held == nil ? 0 : 1)
+            }
+            if reached { continuation.resume() }
+        }
+    }
+
+    func release() {
+        let held = state.withLock {
+            $0.isReleased = true
+            defer { $0.held = nil }
+            return $0.held
+        }
+        held?.resume()
     }
 }

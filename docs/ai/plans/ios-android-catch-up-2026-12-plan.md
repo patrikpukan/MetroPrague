@@ -139,12 +139,15 @@ style (see PR 6).
    saved board is missing or whose age is **not** in `0..<15` seconds (so a board "from the
    future" after a clock change is refreshed too, as on Android), using catalogue platforms and
    falling back to `MetroPlatformFallbacks`; stops the loop on HTTP 401/403/429; keeps the old
-   board for any other per-station failure; merges only newer boards; recomputes
+   board for any other per-station failure; merges only newer boards, except that a saved board
+   dated after the refresh started (the device's date was set back) is replaced too; recomputes
    `departureCount`; keeps `reloadedAt` unchanged (so the five-minute cadence is not reset); and
    writes the whole snapshot atomically. It builds the new `LoadedSnapshot` by copying the parsed
    boards and parsing only the refreshed ones, instead of re-parsing all 58. It returns `nil` when
    nothing changed. A refresh never sets the store's `error` or `phase`: failures are silent, as on
-   Android.
+   Android. The protocol also has a synchronous preflight,
+   `stationIDsDueForRefresh(_:in:) -> [String]` (deduplicated, in order, cooldown applied), which
+   the store calls before starting so it knows whether any board is due.
 10. **No favorite refresh without a saved snapshot.** iOS's `MetroSnapshot.catalogue` is
     non-optional, unlike Android's. With no snapshot, the auto-reloader starts a full reload
     immediately anyway, so the refresh is skipped. Record this in the metro-data-sync iOS
@@ -152,8 +155,12 @@ style (see PR 6).
 11. **Mutual exclusion in the store, on the main actor.** `MetroDataStore` gets a
     `refreshTask`. `refreshFavorites(_:)` does nothing while `reloadTask` or `refreshTask` runs.
     `reload()` awaits an in-flight `refreshTask` before starting, so a manual or automatic reload
-    is never dropped (Android drops it on `tryLock`; waiting is friendlier and the refresh is at
-    most a few paced requests). Both run on the main actor, so no extra lock is needed.
+    is never dropped (Android drops it on `tryLock`; waiting is friendlier, and the refresh is
+    one paced request per due favorite station). Both run on the main actor, so no extra lock is
+    needed. Cancellation: a caller cancelled while `refreshFavorites` waits for the saved data
+    skips the refresh; once the refresh task has started, it is owned by the store and runs to
+    completion (its result is applied and `isRefreshingFavorites` clears) even if the caller is
+    cancelled.
 12. **Home triggers live in `RootTabView`.** `selectedTab` is private to `RootTabView`, and
     `TabView` keeps visited tabs alive, so a `scenePhase` handler inside `HomeView` would also fire
     while Settings or Search is showing. `RootTabView` calls
