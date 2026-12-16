@@ -9,8 +9,9 @@ import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,6 +29,7 @@ import dev.pukan.metroprague.ui.theme.MetroPragueTheme
 import java.text.DateFormat
 import java.util.Date
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun MetroDataSettings(
     status: MetroDataStatus,
@@ -59,9 +61,9 @@ internal fun MetroDataSettings(
                 }
                 Text(message, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                 if (status.totalStations == 0) {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
                 } else {
-                    LinearProgressIndicator(
+                    LinearWavyProgressIndicator(
                         progress = { status.completedStations.toFloat() / status.totalStations },
                         modifier = Modifier.fillMaxWidth(),
                     )
