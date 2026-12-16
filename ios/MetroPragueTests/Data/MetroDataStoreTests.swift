@@ -145,12 +145,15 @@ struct MetroDataStoreTests {
         let store = MetroDataStore(source: source)
 
         let first = Task { await store.loadSavedData() }
-        await waitUntil { source.loadCalls == 1 }
-        let second = Task {
+        await source.waitForGatedLoads()
+        let secondReturned = Mutex(false)
+        let second = await startOnMainActor {
             await store.loadSavedData()
+            secondReturned.withLock { $0 = true }
             return store.status.reloadedAt
         }
-        for _ in 0..<10 { await Task.yield() }
+        // The second caller has run up to its first suspension. It must still be waiting.
+        #expect(!secondReturned.withLock { $0 })
         #expect(store.status.reloadedAt == nil)
 
         source.finishLoading()
@@ -177,13 +180,40 @@ struct MetroDataStoreTests {
         let store = MetroDataStore(source: source)
 
         let waiter = Task { await store.reloadAndWait() }
-        await waitUntil { source.hangingReloadCount == 1 }
+        await source.waitForHangingReloads()
         waiter.cancel()
         await waiter.value
         #expect(store.status.phase != .idle)
 
         source.finishHangingReloads()
         await store.waitForReload()
+        #expect(store.status.phase == .idle)
+        #expect(store.status.error == .networkOrData)
+        #expect(source.reloadTimes.count == 1)
+    }
+
+    @Test("Cancelling one of two reloadAndWait() callers leaves the reload and the other waiting")
+    func reloadAndWaitOneOfTwoCancelled() async {
+        let reloadedAt = now
+        let source = FakeMetroDataSource(outcome: .hang, now: { reloadedAt })
+        let store = MetroDataStore(source: source)
+        store.reload()
+        await source.waitForHangingReloads()
+
+        let cancelled = await startOnMainActor { await store.reloadAndWait() }
+        let otherReturned = Mutex(false)
+        let other = await startOnMainActor {
+            await store.reloadAndWait()
+            otherReturned.withLock { $0 = true }
+        }
+
+        cancelled.cancel()
+        await cancelled.value
+        #expect(store.status.phase != .idle)
+        #expect(!otherReturned.withLock { $0 })
+
+        source.finishHangingReloads()
+        await other.value
         #expect(store.status.phase == .idle)
         #expect(store.status.error == .networkOrData)
         #expect(source.reloadTimes.count == 1)

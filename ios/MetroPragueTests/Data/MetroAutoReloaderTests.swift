@@ -26,20 +26,21 @@ struct MetroAutoReloaderTests {
     private func reloader(for store: MetroDataStore) -> MetroAutoReloader {
         let sleeper = sleeper
         return MetroAutoReloader(
-            metroData: store, now: { sleeper.now }, sleep: { try await sleeper.sleep($0) })
+            metroData: store, now: { sleeper.now }, monotonicNow: { sleeper.monotonicNow },
+            sleep: { try await sleeper.sleep($0) })
     }
 
     /// Starts `run()` in a task and waits until it sleeps.
     private func startRunning(_ reloader: MetroAutoReloader) async -> Task<Void, Never> {
         let task = Task { await reloader.run() }
-        await waitUntil { sleeper.sleeperCount == 1 }
+        await sleeper.waitForSleepers()
         return task
     }
 
     /// Moves time forward and waits until the loop sleeps again.
     private func advance(by seconds: TimeInterval) async {
         sleeper.advance(by: seconds)
-        await waitUntil { sleeper.sleeperCount == 1 }
+        await sleeper.waitForSleepers()
     }
 
     @Test("Without saved data it reloads at once and then every five minutes")
@@ -111,7 +112,7 @@ struct MetroAutoReloaderTests {
 
         // The app goes to the background while the download is still running.
         let firstVisit = Task { await reloader.run() }
-        await waitUntil { source.hangingReloadCount == 1 }
+        await source.waitForHangingReloads()
         firstVisit.cancel()
         // The loop stops waiting at once, but the store keeps the reload running.
         await firstVisit.value
@@ -128,12 +129,71 @@ struct MetroAutoReloaderTests {
         #expect(source.reloadTimes == [start])
 
         sleeper.advance(by: interval - 60)
-        await waitUntil { source.hangingReloadCount == 1 }
+        await source.waitForHangingReloads()
         #expect(source.reloadTimes == [start, start.addingTimeInterval(interval)])
         secondVisit.cancel()
         await secondVisit.value
         source.finishHangingReloads()
         await store.waitForReload()
+    }
+
+    @Test("Saved data dated in the future is stale and reloads at once")
+    func futureDataReloads() async {
+        let source = source(savedReloadedAt: start.addingTimeInterval(3600))
+        let store = MetroDataStore(source: source)
+        await store.loadSavedData()
+
+        let task = await startRunning(reloader(for: store))
+        #expect(source.reloadTimes == [start])
+        task.cancel()
+        await task.value
+    }
+
+    @Test("Setting the date back while waiting still retries one interval after the attempt")
+    func clockRollbackWhileWaiting() async {
+        let source = source(outcome: .fail)
+        let task = await startRunning(reloader(for: MetroDataStore(source: source)))
+        #expect(source.reloadTimes == [start])
+
+        let rollback: TimeInterval = -2 * 3600
+        sleeper.moveWallClock(by: rollback)
+        await advance(by: interval - 1)
+        #expect(source.reloadTimes == [start])
+
+        // A wall-clock anchor would now wait two more hours.
+        await advance(by: 1)
+        #expect(
+            source.reloadTimes == [start, start.addingTimeInterval(rollback + interval)])
+        task.cancel()
+        await task.value
+    }
+
+    @Test("Setting the date back between visits waits for the rest of the interval")
+    func clockRollbackBetweenVisits() async {
+        let source = source()
+        let store = MetroDataStore(source: source)
+        let reloader = reloader(for: store)
+        let firstVisit = await startRunning(reloader)
+        #expect(source.reloadTimes == [start])
+        firstVisit.cancel()
+        await firstVisit.value
+
+        // The saved reload time is now an hour in the future, so the data counts as stale,
+        // but the last attempt was only a minute ago.
+        let rollback: TimeInterval = -3600
+        sleeper.moveWallClock(by: rollback)
+        sleeper.advance(by: 60)
+        let secondVisit = await startRunning(reloader)
+        #expect(source.reloadTimes == [start])
+
+        await advance(by: interval - 61)
+        #expect(source.reloadTimes == [start])
+
+        await advance(by: 1)
+        #expect(
+            source.reloadTimes == [start, start.addingTimeInterval(rollback + interval)])
+        secondVisit.cancel()
+        await secondVisit.value
     }
 
     @Test("It does nothing when the source cannot reload")

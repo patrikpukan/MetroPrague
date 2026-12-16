@@ -1,24 +1,33 @@
 import Foundation
 import Synchronization
-import Testing
 
-/// A manual `Date` clock whose `sleep` really suspends until the test moves time past its end
-/// with `advance(by:)`. Cancelling a sleeping task makes its `sleep` throw `CancellationError`.
+/// Manual clocks whose `sleep` really suspends until the test moves time past its end with
+/// `advance(by:)`. Cancelling a sleeping task makes its `sleep` throw `CancellationError`.
+///
+/// It keeps two clocks, as a device does: a wall clock (`now`, a `Date`) and a monotonic clock
+/// (`monotonicNow`). `advance(by:)` moves both; `moveWallClock(by:)` changes only the wall clock,
+/// like the user setting the date. Sleeps run on the monotonic clock, as `Task.sleep(for:)`
+/// does.
 ///
 /// Unlike `TestClock`, sleeping does not move time, so an endless loop that sleeps between
 /// rounds stops at each sleep instead of spinning.
 nonisolated final class ManualSleeper: Sendable {
     private struct Sleeper {
         let id: UUID
-        let wakeAt: Date
+        let wakeAt: Duration
         let continuation: CheckedContinuation<Void, any Error>
     }
 
     private struct State {
         var now: Date
+        /// Monotonic time since `origin`.
+        var elapsed = Duration.zero
         var sleepers: [Sleeper] = []
+        /// Tests waiting until enough tasks are sleeping.
+        var sleeperWatchers = CountWaiters()
     }
 
+    private let origin = ContinuousClock.now
     private let state: Mutex<State>
 
     init(now: Date) {
@@ -27,27 +36,33 @@ nonisolated final class ManualSleeper: Sendable {
 
     var now: Date { state.withLock { $0.now } }
 
+    var monotonicNow: ContinuousClock.Instant {
+        let elapsed = state.withLock { $0.elapsed }
+        return origin.advanced(by: elapsed)
+    }
+
     /// How many tasks are suspended in `sleep`.
     var sleeperCount: Int { state.withLock { $0.sleepers.count } }
 
     func sleep(_ duration: Duration) async throws {
         let id = UUID()
-        let seconds =
-            Double(duration.components.seconds)
-            + Double(duration.components.attoseconds) / 1e18
         try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
-                let cancelled = state.withLock { state in
+                let watchers: [CheckedContinuation<Void, Never>]? = state.withLock { state in
                     // Checked under the lock, so a cancellation either sees this sleeper or
                     // happened before it was added.
-                    if Task.isCancelled { return true }
+                    if Task.isCancelled { return nil }
                     state.sleepers.append(
                         Sleeper(
-                            id: id, wakeAt: state.now.addingTimeInterval(seconds),
+                            id: id, wakeAt: state.elapsed + duration,
                             continuation: continuation))
-                    return false
+                    return state.sleeperWatchers.takeReached(current: state.sleepers.count)
                 }
-                if cancelled { continuation.resume(throwing: CancellationError()) }
+                guard let watchers else {
+                    continuation.resume(throwing: CancellationError())
+                    return
+                }
+                for watcher in watchers { watcher.resume() }
             }
         } onCancel: {
             let sleeper = state.withLock { state in
@@ -57,27 +72,33 @@ nonisolated final class ManualSleeper: Sendable {
         }
     }
 
-    /// Moves time forward by `interval` and wakes every sleeper whose end has been reached.
+    /// Returns once `count` tasks are suspended in `sleep`.
+    func waitForSleepers(count: Int = 1) async {
+        await withCheckedContinuation { continuation in
+            let reached = state.withLock {
+                $0.sleeperWatchers.add(continuation, target: count, current: $0.sleepers.count)
+            }
+            if reached { continuation.resume() }
+        }
+    }
+
+    /// Moves both clocks forward by `interval` and wakes every sleeper whose end has been
+    /// reached.
     func advance(by interval: TimeInterval) {
         let due = state.withLock { state in
             state.now.addTimeInterval(interval)
-            let now = state.now
-            let due = state.sleepers.filter { $0.wakeAt <= now }
-            state.sleepers.removeAll { $0.wakeAt <= now }
+            state.elapsed += .seconds(interval)
+            let elapsed = state.elapsed
+            let due = state.sleepers.filter { $0.wakeAt <= elapsed }
+            state.sleepers.removeAll { $0.wakeAt <= elapsed }
             return due
         }
         for sleeper in due { sleeper.continuation.resume() }
     }
-}
 
-/// Lets other main-actor work run until `condition` holds, without real sleeps. Records an
-/// issue if it never does.
-func waitUntil(
-    _ condition: () -> Bool, sourceLocation: SourceLocation = #_sourceLocation
-) async {
-    for _ in 0..<1_000 {
-        if condition() { return }
-        await Task.yield()
+    /// Moves only the wall clock, as a date change in Settings or a network time fix does.
+    /// Sleepers are unaffected.
+    func moveWallClock(by interval: TimeInterval) {
+        state.withLock { $0.now.addTimeInterval(interval) }
     }
-    Issue.record("Condition never became true", sourceLocation: sourceLocation)
 }

@@ -22,6 +22,10 @@ nonisolated final class FakeMetroDataSource: MetroDataSource {
         var isLoadGated: Bool
         var loadWaiters: [CheckedContinuation<Void, Never>] = []
         var hangingReloads: [CheckedContinuation<Void, Never>] = []
+        /// Tests waiting until enough loads are held at the gate.
+        var gatedLoadWatchers = CountWaiters()
+        /// Tests waiting until enough reloads hang.
+        var hangingReloadWatchers = CountWaiters()
     }
 
     let canReload: Bool
@@ -49,16 +53,29 @@ nonisolated final class FakeMetroDataSource: MetroDataSource {
     var loadCalls: Int { state.withLock { $0.loadCalls } }
 
     func loadSnapshot() async -> LoadedSnapshot? {
-        let gated = state.withLock {
-            $0.loadCalls += 1
-            return $0.isLoadGated
-        }
-        if gated {
-            await withCheckedContinuation { continuation in
-                state.withLock { $0.loadWaiters.append(continuation) }
+        await withCheckedContinuation { continuation in
+            // Counting, checking the gate, and holding the caller happen under one lock, so
+            // `finishLoading()` either sees this caller or ran before it and left it open.
+            let ready: [CheckedContinuation<Void, Never>] = state.withLock { state in
+                state.loadCalls += 1
+                guard state.isLoadGated else { return [continuation] }
+                state.loadWaiters.append(continuation)
+                return state.gatedLoadWatchers.takeReached(current: state.loadWaiters.count)
             }
+            for waiter in ready { waiter.resume() }
         }
         return savedReloadedAt.map(Self.snapshot(reloadedAt:))
+    }
+
+    /// Returns once `count` callers of `loadSnapshot()` are held at the gate.
+    func waitForGatedLoads(count: Int = 1) async {
+        await withCheckedContinuation { continuation in
+            let reached = state.withLock {
+                $0.gatedLoadWatchers.add(
+                    continuation, target: count, current: $0.loadWaiters.count)
+            }
+            if reached { continuation.resume() }
+        }
     }
 
     func finishLoading() {
@@ -74,24 +91,35 @@ nonisolated final class FakeMetroDataSource: MetroDataSource {
         progress: @escaping @MainActor @Sendable (MetroReloadPhase) -> Void
     ) async throws -> LoadedSnapshot {
         let started = now()
-        let outcome = state.withLock {
-            $0.reloadTimes.append(started)
-            return $0.outcome
+        var outcome = Outcome.succeed
+        await withCheckedContinuation { continuation in
+            // Recording, checking the outcome, and holding a hanging reload happen under one
+            // lock, so `finishHangingReloads()` either sees this reload or ran before it.
+            let ready: [CheckedContinuation<Void, Never>] = state.withLock { state in
+                state.reloadTimes.append(started)
+                outcome = state.outcome
+                guard outcome == .hang else { return [continuation] }
+                state.hangingReloads.append(continuation)
+                return state.hangingReloadWatchers.takeReached(current: state.hangingReloads.count)
+            }
+            for waiter in ready { waiter.resume() }
         }
         switch outcome {
-        case .succeed:
-            return Self.snapshot(reloadedAt: started)
-        case .fail:
-            throw GolemioError.http(500)
-        case .hang:
-            await withCheckedContinuation { continuation in
-                state.withLock { $0.hangingReloads.append(continuation) }
-            }
-            throw GolemioError.http(500)
+        case .succeed: return Self.snapshot(reloadedAt: started)
+        case .fail, .hang: throw GolemioError.http(500)
         }
     }
 
-    var hangingReloadCount: Int { state.withLock { $0.hangingReloads.count } }
+    /// Returns once `count` reloads are hanging.
+    func waitForHangingReloads(count: Int = 1) async {
+        await withCheckedContinuation { continuation in
+            let reached = state.withLock {
+                $0.hangingReloadWatchers.add(
+                    continuation, target: count, current: $0.hangingReloads.count)
+            }
+            if reached { continuation.resume() }
+        }
+    }
 
     /// Lets every hanging reload fail.
     func finishHangingReloads() {
