@@ -67,7 +67,7 @@ struct HomeModelTests {
                 ],
                 fetchedAt: now)
         }
-        #expect(live.rows(at: now).first?.display == .inMinutes(4))
+        #expect(live.rows(at: now).first?.display == .countdown(minutes: 4, seconds: 0))
         #expect(live.rows(at: now).first?.destination == "Nové Butovice")
         #expect(model().rows(at: now).first?.display == .noService)
 
@@ -91,5 +91,73 @@ struct HomeModelTests {
         model.remove(muzeumToHaje)
         #expect(model.rows(at: now).map(\.key) == [andelToZlicin])
         #expect(favorites.favorites == [andelToZlicin])
+    }
+
+    private nonisolated static func departure(
+        _ tripID: String, in seconds: TimeInterval, from now: Date,
+        toward terminusID: String = "zlicin"
+    ) -> Departure {
+        Departure(
+            tripID: tripID, line: .b, headsign: "Zličín",
+            scheduled: now.addingTimeInterval(seconds), predicted: nil, delaySeconds: nil,
+            isAtStop: false, isCanceled: false, directionTerminusStationID: terminusID)
+    }
+
+    @Test("The second matching departure is the following one, in whole minutes")
+    func following() {
+        favorites.add(andelToZlicin)
+        let model = model { stationID, now in
+            DepartureBoard(
+                stationID: stationID,
+                departures: [
+                    Self.departure("first", in: 141, from: now),
+                    Self.departure("other-way", in: 200, from: now, toward: "cerny-most"),
+                    Self.departure("second", in: 5 * 60 + 48, from: now),
+                ],
+                fetchedAt: now)
+        }
+        let row = model.rows(at: now).first
+        #expect(row?.display == .countdown(minutes: 2, seconds: 21))
+        #expect(row?.following == .inMinutes(5))
+    }
+
+    @Test("No following departure with only one departure")
+    func noFollowing() {
+        favorites.add(andelToZlicin)
+        let model = model { stationID, now in
+            DepartureBoard(
+                stationID: stationID, departures: [Self.departure("only", in: 141, from: now)],
+                fetchedAt: now)
+        }
+        #expect(model.rows(at: now).first?.following == nil)
+        #expect(self.model().rows(at: now).first?.following == nil)
+    }
+
+    @Test("No following departure on a stale or unavailable board")
+    func noFollowingWhenStaleOrUnavailable() {
+        favorites.add(andelToZlicin)
+        let stale = model { stationID, now in
+            DepartureBoard(
+                stationID: stationID,
+                departures: [
+                    Self.departure("first", in: 600, from: now),
+                    Self.departure("second", in: 900, from: now),
+                ],
+                fetchedAt: now.addingTimeInterval(-400))
+        }
+        #expect(stale.rows(at: now).first?.display == .stale)
+        #expect(stale.rows(at: now).first?.following == nil)
+
+        let unavailable = model { stationID, now in
+            DepartureBoard(
+                stationID: stationID,
+                departures: [
+                    Self.departure("first", in: 60, from: now),
+                    Self.departure("second", in: 120, from: now),
+                ],
+                isUnavailable: true)
+        }
+        #expect(unavailable.rows(at: now).first?.display == .unavailable)
+        #expect(unavailable.rows(at: now).first?.following == nil)
     }
 }

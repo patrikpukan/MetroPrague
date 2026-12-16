@@ -59,7 +59,9 @@ struct StationDeparturesModelTests {
         #expect(content.rows.map(\.id) == ["short-turn", "z1", "z2", "z3", "z4"])
         #expect(
             content.rows.map(\.display) == [
-                .now, .inMinutes(1), .inMinutes(2), .inMinutes(3), .inMinutes(4),
+                .countdown(minutes: 0, seconds: 20), .countdown(minutes: 1, seconds: 0),
+                .countdown(minutes: 2, seconds: 0), .countdown(minutes: 3, seconds: 0),
+                .countdown(minutes: 4, seconds: 0),
             ])
         // The header follows the next departure's headsign.
         #expect(content.terminusName == "Nové Butovice")

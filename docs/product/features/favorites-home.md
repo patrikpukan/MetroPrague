@@ -19,7 +19,7 @@ Each platform may adapt the Home layout, card/list components, iconography, and 
 
 Android shows favorites as Material 3 Expressive cards with a large right-aligned countdown (`M:SS`) and a small `Next: X min` label below it on the right. Favorites are removed by swiping the card right past a mid-swipe tactile detent; the revealed background blends from a neutral surface to red in proportion to the swipe, reaching full red exactly at the detent, where haptic feedback, a filled delete badge, and a label appear, followed by a brief Undo snackbar that restores the item in its original position; screen-reader users get a custom `"Remove from favorites"` accessibility action.
 
-iOS shows favorites in a `List` with the line badge, station, "To <destination>", and the next-departure label, refreshed every 15 seconds. Each row has a "Remove from favorites" button and a swipe action, neither confirmed. The empty state is a `ContentUnavailableView` whose **Search stations** button switches to the Search tab. As on Android, rows do not open departures. iOS stores favorites in `UserDefaults` under `favorites_v1` with the same version-1 JSON as Android.
+iOS shows favorites in a `List` with the line badge, station, "To <destination>", the next-departure label as a live `M:SS` countdown refreshed every second, and, when a second departure exists on a fresh board, a smaller secondary `Next: X min` label without seconds. The row keeps the standard iOS layout (no large trailing countdown). Each row has a "Remove from favorites" button and a swipe action, neither confirmed. The empty state is a `ContentUnavailableView` whose **Search stations** button switches to the Search tab. As on Android, rows do not open departures. iOS stores favorites in `UserDefaults` under `favorites_v1` with the same version-1 JSON as Android.
 
 ## Android reference
 
@@ -32,8 +32,8 @@ iOS shows favorites in a `List` with the line badge, station, "To <destination>"
 
 - Model: `ios/MetroPrague/Features/Home/HomeModel.swift`
 - Store: `ios/MetroPrague/Data/FavoritesStore.swift`
-- UI/model: `ios/MetroPrague/Features/Home/HomeView.swift`, `ios/MetroPrague/Shared/DirectionRow.swift`, `ios/MetroPrague/Domain/FavoriteKey.swift`
-- Tests: `ios/MetroPragueTests/Features/Home/HomeModelTests.swift`, `ios/MetroPragueTests/Data/FavoritesStoreTests.swift`
+- UI/model: `ios/MetroPrague/Features/Home/HomeView.swift`, `ios/MetroPrague/Shared/DirectionRow.swift`, `ios/MetroPrague/Domain/FavoriteKey.swift`, `ios/MetroPrague/Domain/FollowingDepartureDisplay.swift`
+- Tests: `ios/MetroPragueTests/Features/Home/HomeModelTests.swift`, `ios/MetroPragueTests/Domain/FollowingDepartureDisplayTests.swift`, `ios/MetroPragueTests/Data/FavoritesStoreTests.swift`
 
 ## Open questions
 
