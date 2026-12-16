@@ -225,7 +225,7 @@ private fun TwoItemGroupPreview() {
                 SettingsGroupItem.Info(
                     icon = Icons.Outlined.Info,
                     title = "App version",
-                    summary = "1.0 (1)",
+                    summary = "1.0.0 (1)",
                 ),
             )
         )

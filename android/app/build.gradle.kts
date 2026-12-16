@@ -26,7 +26,7 @@ android {
         minSdk = 36
         targetSdk = 36
         versionCode = 1
-        versionName = "1.0"
+        versionName = "1.0.0"
 
         testInstrumentationRunner = "dev.pukan.metroprague.HiltTestRunner"
         vectorDrawables {
@@ -53,6 +53,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures {
+        buildConfig = true
         resValues = true
         // compose = true
     }
