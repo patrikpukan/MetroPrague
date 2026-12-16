@@ -4,7 +4,7 @@ import Testing
 
 @testable import MetroPrague
 
-@Suite("MetroDataStore")
+@Suite("MetroDataStore", .timeLimit(.minutes(1)))
 struct MetroDataStoreTests {
     private let fileStore = SnapshotFileStore(
         url: FileManager.default.temporaryDirectory.appending(
@@ -18,7 +18,7 @@ struct MetroDataStoreTests {
             source: GolemioMetroDataSource(client: client, fileStore: fileStore, now: { now }))
     }
 
-    @Test("Nothing is requested at launch")
+    @Test("Reading saved data makes no request")
     func noRequestAtLaunch() async {
         let transport = MetroTestData.transport()
         let store = store(transport)
@@ -75,7 +75,7 @@ struct MetroDataStoreTests {
             (.json("not json"), .networkOrData),
         ])
     func failedReload(reply: FakeTransport.Reply, error: MetroReloadError) async throws {
-        try await store(MetroTestData.transport()).reloadAndWait()
+        await store(MetroTestData.transport()).reloadAndWait()
         let savedBytes = try Data(contentsOf: fileStore.url)
 
         let calls = Mutex(0)
@@ -87,7 +87,7 @@ struct MetroDataStoreTests {
         }
         let store = store(failing)
         await store.loadSavedData()
-        try await store.reloadAndWait()
+        await store.reloadAndWait()
 
         #expect(store.status.error == error)
         #expect(store.status.phase == .idle)
@@ -102,7 +102,7 @@ struct MetroDataStoreTests {
             MetroTestData.transport { _ in
                 fail.withLock { $0 } ? .status(500) : .json(MetroTestData.emptyBoard)
             })
-        try await store.reloadAndWait()
+        await store.reloadAndWait()
         #expect(store.status.error == .networkOrData)
 
         fail.withLock { $0 = false }
@@ -126,7 +126,7 @@ struct MetroDataStoreTests {
 
     @Test("Saved data is read at launch without requests")
     func loadsSavedData() async throws {
-        try await store(MetroTestData.transport()).reloadAndWait()
+        await store(MetroTestData.transport()).reloadAndWait()
 
         let transport = MetroTestData.transport()
         let relaunched = store(transport)
@@ -135,6 +135,88 @@ struct MetroDataStoreTests {
         #expect(relaunched.status.stationCount == 58)
         #expect(relaunched.status.reloadedAt == now)
         #expect(!relaunched.board(for: "andel", at: now).isUnavailable)
+    }
+
+    @Test("A second loadSavedData() caller waits for the first read")
+    func loadWaitsForFirstRead() async {
+        let savedAt = now
+        let source = FakeMetroDataSource(
+            savedReloadedAt: savedAt, gatesLoad: true, now: { savedAt })
+        let store = MetroDataStore(source: source)
+
+        let first = Task { await store.loadSavedData() }
+        await source.waitForGatedLoads()
+        let secondReturned = Mutex(false)
+        let second = await startOnMainActor {
+            await store.loadSavedData()
+            secondReturned.withLock { $0 = true }
+            return store.status.reloadedAt
+        }
+        // The second caller has run up to its first suspension. It must still be waiting.
+        #expect(!secondReturned.withLock { $0 })
+        #expect(store.status.reloadedAt == nil)
+
+        source.finishLoading()
+        #expect(await second.value == savedAt)
+        await first.value
+        #expect(source.loadCalls == 1)
+    }
+
+    @Test("reloadAndWait() returns when the reload has finished")
+    func reloadAndWaitFinishes() async {
+        let reloadedAt = now
+        let source = FakeMetroDataSource(now: { reloadedAt })
+        let store = MetroDataStore(source: source)
+
+        await store.reloadAndWait()
+        #expect(store.status.reloadedAt == reloadedAt)
+        #expect(store.status.phase == .idle)
+    }
+
+    @Test("A cancelled reloadAndWait() returns at once and the reload keeps running")
+    func reloadAndWaitCancelled() async {
+        let reloadedAt = now
+        let source = FakeMetroDataSource(outcome: .hang, now: { reloadedAt })
+        let store = MetroDataStore(source: source)
+
+        let waiter = Task { await store.reloadAndWait() }
+        await source.waitForHangingReloads()
+        waiter.cancel()
+        await waiter.value
+        #expect(store.status.phase != .idle)
+
+        source.finishHangingReloads()
+        await store.waitForReload()
+        #expect(store.status.phase == .idle)
+        #expect(store.status.error == .networkOrData)
+        #expect(source.reloadTimes.count == 1)
+    }
+
+    @Test("Cancelling one of two reloadAndWait() callers leaves the reload and the other waiting")
+    func reloadAndWaitOneOfTwoCancelled() async {
+        let reloadedAt = now
+        let source = FakeMetroDataSource(outcome: .hang, now: { reloadedAt })
+        let store = MetroDataStore(source: source)
+        store.reload()
+        await source.waitForHangingReloads()
+
+        let cancelled = await startOnMainActor { await store.reloadAndWait() }
+        let otherReturned = Mutex(false)
+        let other = await startOnMainActor {
+            await store.reloadAndWait()
+            otherReturned.withLock { $0 = true }
+        }
+
+        cancelled.cancel()
+        await cancelled.value
+        #expect(store.status.phase != .idle)
+        #expect(!otherReturned.withLock { $0 })
+
+        source.finishHangingReloads()
+        await other.value
+        #expect(store.status.phase == .idle)
+        #expect(store.status.error == .networkOrData)
+        #expect(source.reloadTimes.count == 1)
     }
 
     @Test("The mock source cannot reload and generates boards")
@@ -146,12 +228,5 @@ struct MetroDataStoreTests {
         #expect(store.status.phase == .idle)
         #expect(store.stations.count == 58)
         #expect(store.board(for: "unknown", at: now).departures.isEmpty)
-    }
-}
-
-extension MetroDataStore {
-    fileprivate func reloadAndWait() async throws {
-        reload()
-        await waitForReload()
     }
 }

@@ -12,4 +12,4 @@ Last reviewed: 2026-12-16
 | [Favorite station directions on Home](features/favorites-home.md) | done | done | 2026-12-16 |
 | [Station departures](features/station-departures.md) | done | done | 2026-12-16 |
 | [Settings](features/settings.md) | done | done | 2026-12-16 |
-| [Metro data sync](features/metro-data-sync.md) | done | behind spec | 2026-12-15 |
+| [Metro data sync](features/metro-data-sync.md) | done | behind spec | 2026-12-16 |
