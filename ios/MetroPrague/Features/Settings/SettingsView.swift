@@ -42,7 +42,7 @@ private struct MetroDataSection: View {
         Section("Metro data") {
             VStack(alignment: .leading, spacing: 8) {
                 Text(
-                    "Stations and departures are saved on this device. Data updates only when you reload it. Departure snapshots expire after 5 minutes."
+                    "Stations and departures are saved on this device and reload automatically every 5 minutes while the app is open. Departure snapshots expire after 5 minutes."
                 )
                 ForEach(status.savedDataLines.indices, id: \.self) { index in
                     Text(status.savedDataLines[index])

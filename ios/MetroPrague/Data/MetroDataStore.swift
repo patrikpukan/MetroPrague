@@ -29,10 +29,11 @@ nonisolated struct MetroDataStatus: Hashable, Sendable {
     var error: MetroReloadError? = nil
 }
 
-/// The app's metro data: stations, saved boards, and the user-started reload.
+/// The app's metro data: stations, saved boards, and the reload.
 ///
-/// It reads the saved snapshot once at launch and never makes a request on its own; only
-/// `reload()` downloads.
+/// It reads the saved snapshot once at launch. It never decides on its own when to download:
+/// Settings calls `reload()`, and `MetroAutoReloader` calls `reloadAndWait()` while the app is
+/// visible.
 @Observable
 final class MetroDataStore {
     /// The saved catalogue's stations, or the bundled network before the first reload.
@@ -42,8 +43,10 @@ final class MetroDataStore {
     private var data: LoadedSnapshot?
 
     @ObservationIgnored private let source: any MetroDataSource
-    @ObservationIgnored private var hasLoaded = false
+    @ObservationIgnored private var loadTask: Task<Void, Never>?
     @ObservationIgnored private var reloadTask: Task<Void, Never>?
+    /// Callers of `reloadAndWait()` waiting for the running reload, by caller.
+    @ObservationIgnored private var reloadWaiters: [UUID: CheckedContinuation<Void, Never>] = [:]
 
     init(source: any MetroDataSource) {
         self.source = source
@@ -67,13 +70,17 @@ final class MetroDataStore {
         source.board(for: stationID, in: data, at: now)
     }
 
-    /// Reads the saved snapshot. Only the first call has an effect.
+    /// Reads the saved snapshot. Only the first call reads it; every call returns once it has
+    /// been read, so later callers never see `status` before the saved data.
     func loadSavedData() async {
-        guard !hasLoaded else { return }
-        hasLoaded = true
-        let loaded = await source.loadSnapshot()
-        // A reload that finished in the meantime is newer.
-        if data == nil, let loaded { apply(loaded) }
+        if loadTask == nil {
+            loadTask = Task {
+                let loaded = await source.loadSnapshot()
+                // A reload that finished in the meantime is newer.
+                if data == nil, let loaded { apply(loaded) }
+            }
+        }
+        await loadTask?.value
     }
 
     /// Starts a reload and returns immediately. The store owns the work, so leaving Settings
@@ -96,12 +103,45 @@ final class MetroDataStore {
             }
             phase = .idle
             reloadTask = nil
+            resumeReloadWaiters()
+        }
+    }
+
+    /// Starts a reload, as `reload()` does, and returns when it has finished. If the calling
+    /// task is cancelled, this returns at once but the reload keeps running, like a reload
+    /// started from Settings.
+    func reloadAndWait() async {
+        reload()
+        guard reloadTask != nil else { return }
+        let id = UUID()
+        // `await reloadTask.value` would ignore the caller's cancellation, so the wait is a
+        // continuation that either the finished reload or the cancellation handler resumes.
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                if Task.isCancelled {
+                    continuation.resume()
+                } else {
+                    reloadWaiters[id] = continuation
+                }
+            }
+        } onCancel: {
+            Task { @MainActor in self.resumeReloadWaiter(id) }
         }
     }
 
     /// Waits until the current reload, if any, has finished.
     func waitForReload() async {
         await reloadTask?.value
+    }
+
+    private func resumeReloadWaiter(_ id: UUID) {
+        reloadWaiters.removeValue(forKey: id)?.resume()
+    }
+
+    private func resumeReloadWaiters() {
+        let waiters = reloadWaiters
+        reloadWaiters = [:]
+        for waiter in waiters.values { waiter.resume() }
     }
 
     private func apply(_ loaded: LoadedSnapshot) {
