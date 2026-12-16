@@ -9,10 +9,10 @@ struct DirectionPickerSheet: View {
 
     var body: some View {
         NavigationStack {
-            TimelineView(.periodic(from: .now, by: 15)) { context in
+            TimelineView(.everySecond) { context in
                 List {
                     Section("Choose a direction") {
-                        ForEach(model.directionRows(at: context.date)) { row in
+                        ForEach(model.directionRows(at: context.renderDate)) { row in
                             DirectionRow(
                                 line: row.direction.line,
                                 destination: row.destination,

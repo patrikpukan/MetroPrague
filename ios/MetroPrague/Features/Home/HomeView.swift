@@ -25,13 +25,14 @@ private struct HomeContent: View {
 
     var body: some View {
         NavigationStack {
-            TimelineView(.periodic(from: .now, by: 15)) { context in
-                let rows = model.rows(at: context.date)
+            TimelineView(.everySecond) { context in
+                let rows = model.rows(at: context.renderDate)
                 List {
                     ForEach(rows) { row in
                         DirectionRow(
                             line: row.line, stationName: row.stationName,
-                            destination: row.destination, display: row.display
+                            destination: row.destination, display: row.display,
+                            following: row.following
                         ) {
                             Button("Remove from favorites", systemImage: "star.slash") {
                                 model.remove(row.key)

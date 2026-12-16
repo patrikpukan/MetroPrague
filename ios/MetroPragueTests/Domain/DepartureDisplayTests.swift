@@ -38,12 +38,17 @@ struct DepartureDisplayTests {
     @Test(
         "Time boundaries",
         arguments: [
-            (30.0, DepartureDisplay.now),
-            (59, .now),
-            (59.9, .now),
-            (60, .inMinutes(1)),
-            (300, .inMinutes(5)),
-            (3599, .inMinutes(59)),
+            (0.0, DepartureDisplay.now),
+            (0.9, .now),
+            (1, .countdown(minutes: 0, seconds: 1)),
+            (30, .countdown(minutes: 0, seconds: 30)),
+            (45, .countdown(minutes: 0, seconds: 45)),
+            (59, .countdown(minutes: 0, seconds: 59)),
+            (59.9, .countdown(minutes: 0, seconds: 59)),
+            (60, .countdown(minutes: 1, seconds: 0)),
+            (300, .countdown(minutes: 5, seconds: 0)),
+            (25 * 60 + 21, .countdown(minutes: 25, seconds: 21)),
+            (3599, .countdown(minutes: 59, seconds: 59)),
             (3600, .atTime(hour: 13, minute: 0)),
             (5400, .atTime(hour: 13, minute: 30)),
         ])
@@ -51,9 +56,22 @@ struct DepartureDisplayTests {
         #expect(display(departure(secondsFromNow: seconds)) == expected)
     }
 
-    @Test("A past departure is now")
-    func pastDeparture() {
-        #expect(display(departure(secondsFromNow: -90)) == .now)
+    @Test("A past departure is now", arguments: [-90.0, -5, -0.5])
+    func pastDeparture(seconds: TimeInterval) {
+        #expect(display(departure(secondsFromNow: seconds)) == .now)
+    }
+
+    @Test("Whole seconds round down, also before the departure, as Kotlin's Duration does")
+    func wholeSecondsFloor() {
+        #expect(departure(secondsFromNow: -0.5).wholeSecondsUntilDeparture(from: now) == -1)
+        #expect(departure(secondsFromNow: 1.9).wholeSecondsUntilDeparture(from: now) == 1)
+    }
+
+    @Test("A countdown uses one numeral system for minutes and seconds")
+    func countdownDigitsMatch() {
+        var resource = DepartureDisplay.countdown(minutes: 4, seconds: 5).label
+        resource.locale = Locale(identifier: "ar_SA")
+        #expect(String(localized: resource) == "4:05")
     }
 
     @Test("The predicted time is used when present")
@@ -62,14 +80,32 @@ struct DepartureDisplayTests {
             tripID: "trip", line: .a, headsign: "X", scheduled: now,
             predicted: now.addingTimeInterval(180), delaySeconds: 180, isAtStop: false,
             isCanceled: false)
-        #expect(display(delayed) == .inMinutes(3))
+        #expect(display(delayed) == .countdown(minutes: 3, seconds: 0))
     }
 
     @Test("Labels use the shared English copy and a zero-padded 24-hour time")
     func labels() {
-        #expect(String(localized: DepartureDisplay.inMinutes(5).label) == "5 min")
+        #expect(
+            String(localized: DepartureDisplay.countdown(minutes: 25, seconds: 21).label)
+                == "25:21")
+        #expect(
+            String(localized: DepartureDisplay.countdown(minutes: 0, seconds: 5).label) == "0:05")
+        #expect(
+            String(localized: DepartureDisplay.countdown(minutes: 59, seconds: 59).label)
+                == "59:59")
         #expect(String(localized: DepartureDisplay.atTime(hour: 7, minute: 5).label) == "07:05")
         #expect(String(localized: DepartureDisplay.atTime(hour: 23, minute: 45).label) == "23:45")
         #expect(String(localized: DepartureDisplay.stale.label) == "Reload departures in Settings")
+    }
+
+    @Test("VoiceOver reads a countdown as a duration, not a clock time")
+    func spokenCountdown() {
+        let english = Locale(identifier: "en_US")
+        #expect(
+            DepartureDisplay.spokenCountdown(minutes: 25, seconds: 21, locale: english)
+                == "25 minutes, 21 seconds")
+        #expect(
+            DepartureDisplay.spokenCountdown(minutes: 0, seconds: 45, locale: english)
+                == "45 seconds")
     }
 }

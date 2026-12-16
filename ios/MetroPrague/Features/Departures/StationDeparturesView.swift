@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The next departures from one station toward one terminus. Time labels refresh every 15
-/// seconds from saved data; nothing is requested.
+/// The next departures from one station toward one terminus. Countdowns refresh every second
+/// from saved data; nothing is requested.
 struct StationDeparturesView: View {
     @State private var model: StationDeparturesModel
 
@@ -10,8 +10,8 @@ struct StationDeparturesView: View {
     }
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 15)) { context in
-            let content = model.content(at: context.date)
+        TimelineView(.everySecond) { context in
+            let content = model.content(at: context.renderDate)
             List {
                 Section {
                     ForEach(content.rows) { row in
@@ -53,6 +53,7 @@ private struct DepartureRowView: View {
             Text(display.label)
                 .fontWeight(.medium)
                 .monospacedDigit()
+                .accessibilityLabel(display.accessibilityLabel)
         }
         .accessibilityElement(children: .combine)
     }

@@ -133,7 +133,7 @@ struct SearchModelTests {
         }
         model.selectedStation = station("andel")
         let rows = model.directionRows(at: now)
-        #expect(rows.map(\.display) == [.inMinutes(2), .noService])
+        #expect(rows.map(\.display) == [.countdown(minutes: 2, seconds: 30), .noService])
         #expect(rows.map(\.destination) == ["Nové Butovice", "Černý Most"])
     }
 

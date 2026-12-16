@@ -9,6 +9,9 @@ nonisolated struct FavoriteRowContent: Identifiable, Equatable, Sendable {
     /// The next departure's headsign, otherwise the terminus name.
     let destination: String
     let display: DepartureDisplay
+    /// The departure after the next one, without seconds. `nil` when there is no second
+    /// departure or the board is stale or unavailable.
+    let following: FollowingDepartureDisplay?
 
     var id: FavoriteKey { key }
 }
@@ -38,7 +41,9 @@ final class HomeModel {
             else { return nil }
 
             let board = metroData.board(for: station.id, at: now)
-            let next = board.departures(for: direction).first
+            let departures = board.departures(for: direction)
+            let next = departures.first
+            let hasLiveBoard = !board.isStale && !board.isUnavailable
             let display: DepartureDisplay =
                 if board.isStale {
                     .stale
@@ -47,9 +52,15 @@ final class HomeModel {
                 } else {
                     DepartureDisplay.make(for: next, now: now, timeZone: timeZone)
                 }
+            let following = departures.dropFirst().first.flatMap { departure in
+                hasLiveBoard
+                    ? FollowingDepartureDisplay.make(for: departure, now: now, timeZone: timeZone)
+                    : nil
+            }
             return FavoriteRowContent(
                 key: key, stationName: station.name, line: direction.line,
-                destination: next?.headsign ?? direction.terminusName, display: display)
+                destination: next?.headsign ?? direction.terminusName, display: display,
+                following: following)
         }
     }
 

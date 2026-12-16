@@ -11,14 +11,16 @@ nonisolated struct DirectionRowContent: Identifiable, Equatable, Sendable {
     var id: Direction { direction }
 }
 
-/// A line badge, an optional station name, "To <destination>", and the next-departure label,
-/// with a trailing accessory such as a favorite button. VoiceOver reads the text as one element
-/// and the accessory separately.
+/// A line badge, an optional station name, "To <destination>", the next-departure label, and an
+/// optional following-departure label, with a trailing accessory such as a favorite button.
+/// VoiceOver reads the text as one element and the accessory separately.
 struct DirectionRow<Accessory: View>: View {
     let line: Line
     var stationName: String? = nil
     let destination: String
     let display: DepartureDisplay
+    /// The departure after the next one, shown smaller under the next departure when present.
+    var following: FollowingDepartureDisplay? = nil
     /// Called when the row is chosen; `nil` makes the row informational.
     var action: (() -> Void)? = nil
     @ViewBuilder var accessory: Accessory
@@ -55,6 +57,14 @@ struct DirectionRow<Accessory: View>: View {
                 Text(display.label)
                     .font(.subheadline.weight(.medium))
                     .monospacedDigit()
+                    .accessibilityLabel(display.accessibilityLabel)
+                if let following {
+                    // Smaller than the countdown but in the primary color: footnote-size text in
+                    // `.secondary` falls below a 4.5:1 contrast ratio.
+                    Text(following.nextLabel)
+                        .font(.footnote)
+                        .monospacedDigit()
+                }
             }
             Spacer(minLength: 0)
         }
@@ -86,7 +96,14 @@ struct FavoriteButton: View {
 #Preview {
     List {
         DirectionRow(
-            line: .a, destination: "Depo Hostivař", display: .inMinutes(3), action: {}
+            line: .a, destination: "Depo Hostivař", display: .countdown(minutes: 3, seconds: 7),
+            action: {}
+        ) {
+            FavoriteButton(isFavorite: true) {}
+        }
+        DirectionRow(
+            line: .b, stationName: "Anděl", destination: "Zličín",
+            display: .countdown(minutes: 0, seconds: 42), following: .inMinutes(5)
         ) {
             FavoriteButton(isFavorite: true) {}
         }
