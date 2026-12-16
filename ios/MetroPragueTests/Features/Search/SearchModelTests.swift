@@ -43,13 +43,32 @@ struct SearchModelTests {
         #expect(model.filteredStations.map(\.name) == ["Muzeum"])
     }
 
-    @Test("A query without matches finds nothing; diacritics must match")
-    func noMatch() {
+    @Test("A query without matches finds nothing", arguments: ["xyz", "zlx", "zlicinx", "haj e"])
+    func noMatch(text: String) {
         let model = model()
-        model.query = "xyz"
+        model.query = text
         #expect(model.filteredStations.isEmpty)
-        model.query = "mustek"
-        #expect(model.filteredStations.isEmpty)
+    }
+
+    @Test(
+        "The query ignores diacritics in the station name",
+        arguments: [
+            ("zlicin", "Zličín"), ("ZLICIN", "Zličín"), ("Zličín", "Zličín"),
+            ("nadrazi hol", "Nádraží Holešovice"), ("mustek", "Můstek"), ("haje", "Háje"),
+        ])
+    func diacriticInsensitiveName(text: String, name: String) {
+        let model = model()
+        model.query = text
+        #expect(model.filteredStations.map(\.name) == [name])
+    }
+
+    @Test(
+        "The query ignores its own diacritics",
+        arguments: [("Múzeum", "Muzeum"), ("hájé", "Háje")])
+    func diacriticInsensitiveQuery(text: String, name: String) {
+        let model = model()
+        model.query = text
+        #expect(model.filteredStations.map(\.name) == [name])
     }
 
     @Test("The line filter keeps stations serving the line, combined with the query")

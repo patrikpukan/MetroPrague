@@ -24,14 +24,13 @@ final class SearchModel {
         selectedLine = line == selectedLine ? nil : line
     }
 
-    /// Stations whose name contains the query, ignoring case, and that serve the selected line.
-    /// An empty query matches every station.
+    /// Stations whose name contains the query, ignoring case and diacritics ("zlicin" finds
+    /// "Zličín"), and that serve the selected line. An empty query matches every station.
     var filteredStations: [Station] {
         metroData.stations.filter { station in
             let matchesLine = selectedLine.map { line in station.lines.contains { $0.line == line }
             }
-            let matchesQuery =
-                query.isEmpty || station.name.range(of: query, options: .caseInsensitive) != nil
+            let matchesQuery = StationNameMatching.matches(station.name, query: query)
             return matchesLine != false && matchesQuery
         }
     }
