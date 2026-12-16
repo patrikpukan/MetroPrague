@@ -1,6 +1,7 @@
 package dev.pukan.metroprague.ui.screens.settings
 
 import dev.pukan.metroprague.data.preferences.UserPreferencesRepository
+import dev.pukan.metroprague.domain.model.AppVersion
 import dev.pukan.metroprague.domain.model.ThemePreference
 import dev.pukan.metroprague.domain.repository.MetroDataRepository
 import dev.pukan.metroprague.domain.repository.MetroDataStatus
@@ -54,7 +55,8 @@ class SettingsViewModelTest {
         override suspend fun reload() { reloadCount++ }
     }
 
-    private fun viewModel() = SettingsViewModel(repository, metroRepository)
+    private fun viewModel() =
+        SettingsViewModel(repository, metroRepository, AppVersion(name = "2.3.4", code = 56))
 
     private fun subscribeAndCollect(vm: SettingsViewModel, scope: kotlinx.coroutines.CoroutineScope) {
         scope.launch(UnconfinedTestDispatcher(testDispatcher.scheduler)) {
@@ -187,13 +189,16 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `version info defaults are present in state`() = runTest {
+    fun `version info comes from the injected app version`() = runTest {
         val vm = viewModel()
+        assertEquals("2.3.4", vm.uiState.value.versionName)
+        assertEquals(56, vm.uiState.value.versionCode)
+
         subscribeAndCollect(vm, backgroundScope)
 
         val state = vm.uiState.value
-        assertEquals("1.0.0", state.versionName)
-        assertEquals(1, state.versionCode)
+        assertEquals("2.3.4", state.versionName)
+        assertEquals(56, state.versionCode)
     }
     @Test
     fun `reload action reaches data repository and exposes progress and failure`() = runTest {

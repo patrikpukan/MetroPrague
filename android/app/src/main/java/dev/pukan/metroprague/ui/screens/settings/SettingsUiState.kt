@@ -22,6 +22,7 @@ data class SettingsUiState(
     val language: AppLanguage = AppLanguage.System,
     val metroData: MetroDataStatus = MetroDataStatus(),
     val activeDialog: SettingsDialog = SettingsDialog.None,
+    // Preview and test defaults; SettingsViewModel fills these from BuildConfig.
     val versionName: String = "1.0.0",
     val versionCode: Int = 1,
     val changelogEntries: List<ChangelogEntry> = listOf(

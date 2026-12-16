@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.pukan.metroprague.data.preferences.UserPreferencesRepository
+import dev.pukan.metroprague.domain.model.AppVersion
 import dev.pukan.metroprague.domain.model.ThemePreference
 import dev.pukan.metroprague.domain.repository.MetroDataRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,6 +20,7 @@ import javax.inject.Inject
 class SettingsViewModel @Inject constructor(
     private val repository: UserPreferencesRepository,
     private val metroDataRepository: MetroDataRepository,
+    private val appVersion: AppVersion,
 ) : ViewModel() {
 
     private data class TransientState(
@@ -35,11 +37,16 @@ class SettingsViewModel @Inject constructor(
                 language = tr.language,
                 activeDialog = tr.activeDialog,
                 metroData = data,
+                versionName = appVersion.name,
+                versionCode = appVersion.code,
             )
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = SettingsUiState(),
+            initialValue = SettingsUiState(
+                versionName = appVersion.name,
+                versionCode = appVersion.code,
+            ),
         )
 
     fun openThemeSelection() {
