@@ -17,12 +17,13 @@ struct RootTabView: View {
             Tab("Home", systemImage: "house", value: .home) {
                 HomeView { selectedTab = .search }
             }
+            // A plain tab, not `role: .search`: the search role makes the system move the tab to
+            // the trailing edge, and Search belongs in the middle.
+            Tab("Search", systemImage: "magnifyingglass", value: .search) {
+                SearchView()
+            }
             Tab("Settings", systemImage: "gear", value: .settings) {
                 SettingsView()
-            }
-            // The search role lets the system place and style this as the search tab (trailing).
-            Tab("Search", systemImage: "magnifyingglass", value: .search, role: .search) {
-                SearchView()
             }
         }
         // `.task(id:)` runs on appearance and again each time `id` changes, so it fires when
