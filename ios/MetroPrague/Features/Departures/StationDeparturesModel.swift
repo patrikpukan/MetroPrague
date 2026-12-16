@@ -25,11 +25,18 @@ final class StationDeparturesModel {
     let route: DepartureRoute
 
     @ObservationIgnored private let metroData: MetroDataStore
+    @ObservationIgnored private let favorites: FavoritesStore
     @ObservationIgnored private let timeZone: TimeZone
 
-    init(route: DepartureRoute, metroData: MetroDataStore, timeZone: TimeZone = .current) {
+    init(
+        route: DepartureRoute,
+        metroData: MetroDataStore,
+        favorites: FavoritesStore,
+        timeZone: TimeZone = .current
+    ) {
         self.route = route
         self.metroData = metroData
+        self.favorites = favorites
         self.timeZone = timeZone
     }
 
@@ -47,13 +54,35 @@ final class StationDeparturesModel {
         }
     }
 
+    private var favoriteKey: FavoriteKey {
+        FavoriteKey(
+            stationID: route.stationID, line: route.line,
+            terminusStationID: route.terminusStationID)
+    }
+
+    /// Whether the route is a favorite; `false` when the direction no longer exists.
+    var isFavorite: Bool {
+        direction != nil && favorites.contains(favoriteKey)
+    }
+
+    /// Adds or removes the route as a favorite. Does nothing when the direction no longer exists.
+    func toggleFavorite() {
+        guard direction != nil else { return }
+        favorites.toggle(favoriteKey)
+    }
+
     func content(at now: Date) -> StationDeparturesContent {
         guard let direction else {
             // The station or direction no longer exists.
             return StationDeparturesContent(terminusName: "", emptyState: .noService)
         }
         let board = metroData.board(for: route.stationID, at: now)
-        let departures = Array(board.departures(for: direction).prefix(Self.maximumRows))
+        // A trip listed twice is shown once, so every row has a unique id.
+        var seenTripIDs = Set<String>()
+        let departures = Array(
+            board.departures(for: direction)
+                .filter { seenTripIDs.insert($0.tripID).inserted }
+                .prefix(Self.maximumRows))
         var content = StationDeparturesContent(
             terminusName: departures.first?.headsign ?? direction.terminusName)
 

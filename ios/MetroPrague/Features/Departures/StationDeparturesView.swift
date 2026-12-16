@@ -5,8 +5,10 @@ import SwiftUI
 struct StationDeparturesView: View {
     @State private var model: StationDeparturesModel
 
-    init(route: DepartureRoute, metroData: MetroDataStore) {
-        _model = State(initialValue: StationDeparturesModel(route: route, metroData: metroData))
+    init(route: DepartureRoute, metroData: MetroDataStore, favorites: FavoritesStore) {
+        _model = State(
+            initialValue: StationDeparturesModel(
+                route: route, metroData: metroData, favorites: favorites))
     }
 
     var body: some View {
@@ -30,6 +32,8 @@ struct StationDeparturesView: View {
                     }
                 }
             }
+            // Rows that depart slide out instead of jumping.
+            .animation(.default, value: content.rows.map(\.id))
             .overlay {
                 if let emptyState = content.emptyState {
                     DeparturesUnavailableView(state: emptyState)
@@ -38,6 +42,14 @@ struct StationDeparturesView: View {
         }
         .navigationTitle(model.stationName)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            // Hidden when the station or direction no longer exists.
+            if model.direction != nil {
+                ToolbarItem(placement: .topBarTrailing) {
+                    FavoriteButton(isFavorite: model.isFavorite, toggle: model.toggleFavorite)
+                }
+            }
+        }
     }
 }
 
@@ -87,18 +99,31 @@ private struct DeparturesUnavailableView: View {
 }
 
 #if DEBUG
-    private func previewView(_ board: @escaping @Sendable (String, Date) -> DepartureBoard)
-        -> some View
-    {
-        NavigationStack {
+    private func previewView(
+        isFavorite: Bool = false,
+        _ board: @escaping @Sendable (String, Date) -> DepartureBoard
+    ) -> some View {
+        let route = DepartureRoute(stationID: "andel", line: .b, terminusStationID: "zlicin")
+        let suiteName = "StationDeparturesViewPreview"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defaults.removePersistentDomain(forName: suiteName)
+        let favorites = FavoritesStore(defaults: defaults)
+        if isFavorite {
+            favorites.add(
+                FavoriteKey(
+                    stationID: route.stationID, line: route.line,
+                    terminusStationID: route.terminusStationID))
+        }
+        return NavigationStack {
             StationDeparturesView(
-                route: DepartureRoute(stationID: "andel", line: .b, terminusStationID: "zlicin"),
-                metroData: MetroDataStore(source: FixedMetroDataSource(boards: board)))
+                route: route,
+                metroData: MetroDataStore(source: FixedMetroDataSource(boards: board)),
+                favorites: favorites)
         }
     }
 
     #Preview("Departures") {
-        previewView { stationID, now in
+        previewView(isFavorite: true) { stationID, now in
             DepartureBoard(
                 stationID: stationID,
                 departures: [10, 70, 200, 600, 4000, 5000].enumerated().map { index, seconds in
@@ -108,6 +133,20 @@ private struct DeparturesUnavailableView: View {
                         scheduled: now.addingTimeInterval(seconds), predicted: nil,
                         delaySeconds: nil, isAtStop: index == 0, isCanceled: index == 3)
                 },
+                fetchedAt: now)
+        }
+    }
+
+    #Preview("Not a favorite") {
+        previewView { stationID, now in
+            DepartureBoard(
+                stationID: stationID,
+                departures: [
+                    Departure(
+                        tripID: "0", line: .b, headsign: "Zličín",
+                        scheduled: now.addingTimeInterval(95), predicted: nil,
+                        delaySeconds: nil, isAtStop: false, isCanceled: false)
+                ],
                 fetchedAt: now)
         }
     }

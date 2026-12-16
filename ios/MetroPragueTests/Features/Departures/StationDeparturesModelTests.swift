@@ -9,6 +9,14 @@ struct StationDeparturesModelTests {
     private let utc = TimeZone(identifier: "UTC")!
     private let towardZlicin = DepartureRoute(
         stationID: "andel", line: .b, terminusStationID: "zlicin")
+    private let favorites: FavoritesStore
+
+    init() {
+        let suite = "StationDeparturesModelTests-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        favorites = FavoritesStore(defaults: defaults)
+    }
 
     private func departure(
         _ id: String,
@@ -30,7 +38,7 @@ struct StationDeparturesModelTests {
         StationDeparturesModel(
             route: route ?? towardZlicin,
             metroData: MetroDataStore(source: FixedMetroDataSource(boards: board)),
-            timeZone: utc)
+            favorites: favorites, timeZone: utc)
     }
 
     private func board(_ departures: [Departure], fetchedAt: Date? = nil)
@@ -125,5 +133,42 @@ struct StationDeparturesModelTests {
     @Test("The station name comes from the current stations")
     func stationName() {
         #expect(model(board: board([])).stationName == "Anděl")
+    }
+
+    @Test("A trip listed twice is shown once, and five distinct trips still fill the list")
+    func duplicateTripIDs() {
+        let departures =
+            [departure("z1", in: 60), departure("z1", in: 90)]
+            + (2...6).map { departure("z\($0)", in: Double($0) * 60 + 30) }
+        let content = model(board: board(departures)).content(at: now)
+        #expect(content.rows.map(\.id) == ["z1", "z2", "z3", "z4", "z5"])
+        // The first listing of the trip is kept.
+        #expect(content.rows.first?.display == .countdown(minutes: 1, seconds: 0))
+    }
+
+    @Test("Toggling adds the exact route as a favorite, then removes it")
+    func toggleFavorite() {
+        let model = model(board: board([]))
+        #expect(!model.isFavorite)
+
+        model.toggleFavorite()
+        #expect(model.isFavorite)
+        #expect(
+            favorites.favorites == [
+                FavoriteKey(stationID: "andel", line: .b, terminusStationID: "zlicin")
+            ])
+
+        model.toggleFavorite()
+        #expect(!model.isFavorite)
+        #expect(favorites.favorites.isEmpty)
+    }
+
+    @Test("Toggling an unknown direction does nothing")
+    func toggleUnknownDirection() {
+        let route = DepartureRoute(stationID: "andel", line: .a, terminusStationID: "depo-hostivar")
+        let model = model(route, board: board([]))
+        model.toggleFavorite()
+        #expect(!model.isFavorite)
+        #expect(favorites.favorites.isEmpty)
     }
 }

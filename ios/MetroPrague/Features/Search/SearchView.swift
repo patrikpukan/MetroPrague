@@ -14,11 +14,13 @@ struct SearchView: View {
 /// Owns the search model, which needs the stores from the environment at creation.
 private struct SearchContent: View {
     let metroData: MetroDataStore
+    let favorites: FavoritesStore
     @State private var model: SearchModel
     @State private var path: [DepartureRoute] = []
 
     init(metroData: MetroDataStore, favorites: FavoritesStore) {
         self.metroData = metroData
+        self.favorites = favorites
         _model = State(initialValue: SearchModel(metroData: metroData, favorites: favorites))
     }
 
@@ -51,7 +53,7 @@ private struct SearchContent: View {
                 }
             }
             .navigationDestination(for: DepartureRoute.self) { route in
-                StationDeparturesView(route: route, metroData: metroData)
+                StationDeparturesView(route: route, metroData: metroData, favorites: favorites)
             }
         }
         // Always visible under the title, so search is the first thing on the tab.
