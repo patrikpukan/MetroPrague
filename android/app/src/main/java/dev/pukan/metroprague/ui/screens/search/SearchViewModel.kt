@@ -80,7 +80,7 @@ class SearchViewModel @Inject constructor(
             filterKey = stationFilterKey(query, line),
             stations = stations.filter { station ->
                 val matchesLine = line == null || station.lines.any { it.line == line }
-                val matchesQuery = station.name.contains(query, ignoreCase = true)
+                val matchesQuery = stationNameMatches(station.name, query)
                 matchesLine && matchesQuery
             },
         )

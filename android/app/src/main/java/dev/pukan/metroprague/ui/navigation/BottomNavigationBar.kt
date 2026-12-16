@@ -27,16 +27,24 @@ fun BottomNavigationBar(navController: NavController) {
                 icon = { Icon(item.icon, contentDescription = item.title) },
                 label = { Text(item.title) },
                 selected = isSelected,
-                onClick = {
-                    navController.navigate(item.route) {
-                        popUpTo(navController.graph.findStartDestination().id) {
-                            saveState = true
-                        }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
-                }
+                onClick = { navController.navigateToTopLevel(item.route) }
             )
         }
+    }
+}
+
+/**
+ * Switches to a bottom-bar tab. Every navigation to a tab must use these options: a tab reached
+ * with a plain `navigate` (no `popUpTo` start + `saveState`) leaves Navigation's saved-state map
+ * without an entry for the start destination, so the next Home tap saves the current tab's stack
+ * under Home and `restoreState` immediately restores it, leaving the user where they were.
+ */
+fun <T : Any> NavController.navigateToTopLevel(route: T) {
+    navigate(route) {
+        popUpTo(graph.findStartDestination().id) {
+            saveState = true
+        }
+        launchSingleTop = true
+        restoreState = true
     }
 }

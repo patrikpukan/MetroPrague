@@ -19,6 +19,7 @@ import dev.pukan.metroprague.ui.navigation.HomeRoute
 import dev.pukan.metroprague.ui.navigation.SearchRoute
 import dev.pukan.metroprague.ui.navigation.SettingsRoute
 import dev.pukan.metroprague.ui.navigation.StationDeparturesRoute
+import dev.pukan.metroprague.ui.navigation.navigateToTopLevel
 import dev.pukan.metroprague.ui.screens.departures.StationDeparturesScreenRoute
 import dev.pukan.metroprague.ui.screens.home.HomeScreenRoute
 import dev.pukan.metroprague.ui.screens.search.SearchScreenRoute
@@ -49,9 +50,10 @@ fun MainScreen() {
             composable<HomeRoute> {
                 HomeScreenRoute(
                     onNavigateToSearch = {
-                        navController.navigate(SearchRoute) {
-                            launchSingleTop = true
-                        }
+                        // "Find a station" starts a fresh search rather than reopening departures
+                        // left on the Search tab's saved stack.
+                        navController.clearBackStack<SearchRoute>()
+                        navController.navigateToTopLevel(SearchRoute)
                     },
                 )
             }

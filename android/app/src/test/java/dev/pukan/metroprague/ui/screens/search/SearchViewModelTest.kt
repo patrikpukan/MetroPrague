@@ -188,6 +188,28 @@ class SearchViewModelTest {
         assertEquals(listOf(muzeum), viewModel.stationResults.value.stations)
     }
 
+    @Test
+    fun `search ignores diacritics in both station names and the query`() = runTest {
+        val viewModel = viewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.stationResults.collect {} }
+
+        viewModel.onSearchQueryChange("letnany")
+        runCurrent()
+        assertEquals(listOf(letnany), viewModel.stationResults.value.stations)
+
+        viewModel.onSearchQueryChange("HOSTIVAR")
+        runCurrent()
+        assertEquals(listOf(depoHostivar), viewModel.stationResults.value.stations)
+
+        viewModel.onSearchQueryChange("hájé")
+        runCurrent()
+        assertEquals(listOf(haje), viewModel.stationResults.value.stations)
+
+        viewModel.onSearchQueryChange("zlicin")
+        runCurrent()
+        assertTrue(viewModel.stationResults.value.stations.isEmpty())
+    }
+
     private fun kotlinx.coroutines.test.TestScope.collectSheetState(viewModel: SearchViewModel) {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.sheetState.collect {}
