@@ -22,11 +22,11 @@ data class SettingsUiState(
     val language: AppLanguage = AppLanguage.System,
     val metroData: MetroDataStatus = MetroDataStatus(),
     val activeDialog: SettingsDialog = SettingsDialog.None,
-    val versionName: String = "1.0",
+    val versionName: String = "1.0.0",
     val versionCode: Int = 1,
     val changelogEntries: List<ChangelogEntry> = listOf(
         ChangelogEntry(
-            version = "1.0",
+            version = "1.0.0",
             notes = listOf(
                 "Initial release.",
                 "Metro Prague line and station search.",

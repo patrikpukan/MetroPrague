@@ -77,7 +77,7 @@ class SettingsScreenTest {
         onNodeWithText("Appearance").assertIsDisplayed()
         onNodeWithText("About").assertIsDisplayed()
         onNodeWithText("App version").assertIsDisplayed()
-        onNodeWithText("1.0 (1)").assertIsDisplayed()
+        onNodeWithText("1.0.0 (1)").assertIsDisplayed()
         // "Language" appears as both section heading and row title — verify at least one exists
         onAllNodesWithText("Language")[0].assertIsDisplayed()
     }
@@ -183,12 +183,12 @@ class SettingsScreenTest {
     // --- Changelog dialog tests ---
 
     @Test
-    fun changelogRow_click_opensChangelogWithVersion1_0Notes() = runComposeUiTest {
+    fun changelogRow_click_opensChangelogWithVersion1_0_0Notes() = runComposeUiTest {
         setStatefulContent()
 
         onNodeWithText("Changelog").performClick()
 
-        onNodeWithText("Version 1.0").assertIsDisplayed()
+        onNodeWithText("Version 1.0.0").assertIsDisplayed()
         onNodeWithText("Initial release.", substring = true).assertIsDisplayed()
     }
 
@@ -197,11 +197,11 @@ class SettingsScreenTest {
         setStatefulContent()
 
         onNodeWithText("Changelog").performClick()
-        onNodeWithText("Version 1.0").assertIsDisplayed()
+        onNodeWithText("Version 1.0.0").assertIsDisplayed()
 
         onNodeWithText("Close").performClick()
 
-        onNodeWithText("Version 1.0").assertDoesNotExist()
+        onNodeWithText("Version 1.0.0").assertDoesNotExist()
     }
 
     // --- Segmented item semantics tests ---

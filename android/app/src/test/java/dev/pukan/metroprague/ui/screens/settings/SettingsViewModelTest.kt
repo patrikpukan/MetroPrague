@@ -192,7 +192,7 @@ class SettingsViewModelTest {
         subscribeAndCollect(vm, backgroundScope)
 
         val state = vm.uiState.value
-        assertEquals("1.0", state.versionName)
+        assertEquals("1.0.0", state.versionName)
         assertEquals(1, state.versionCode)
     }
     @Test
