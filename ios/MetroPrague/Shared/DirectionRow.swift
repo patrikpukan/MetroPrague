@@ -36,7 +36,7 @@ struct DirectionRow<Accessory: View>: View {
                 label
             }
             accessory
-                .buttonStyle(.borderless)
+                .buttonStyle(AccessoryButtonStyle())
         }
     }
 
@@ -73,23 +73,16 @@ struct DirectionRow<Accessory: View>: View {
     }
 }
 
-/// A star that adds or removes a favorite, labeled for VoiceOver by what it will do.
-struct FavoriteButton: View {
-    let isFavorite: Bool
-    let toggle: () -> Void
-
-    var body: some View {
-        Button(action: toggle) {
-            Label(
-                isFavorite ? "Remove from favorites" : "Add to favorites",
-                systemImage: isFavorite ? "star.fill" : "star"
-            )
-            .labelStyle(.iconOnly)
-            .foregroundStyle(isFavorite ? Color.accentColor : Color.secondary)
+/// Gives the accessory's buttons a large image and a tap target of at least 44×44 points. The
+/// frame is part of the styled button, so the whole target responds to taps, unlike a frame
+/// added around the button.
+private struct AccessoryButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
             .imageScale(.large)
             .frame(minWidth: 44, minHeight: 44)
-        }
-        .accessibilityAddTraits(isFavorite ? .isSelected : [])
+            .contentShape(.rect)
+            .opacity(configuration.isPressed ? 0.5 : 1)
     }
 }
 
