@@ -12,7 +12,7 @@ struct DirectionPickerSheet: View {
             TimelineView(.everySecond) { context in
                 List {
                     Section("Choose a direction") {
-                        ForEach(model.directionRows(at: context.date)) { row in
+                        ForEach(model.directionRows(at: context.renderDate)) { row in
                             DirectionRow(
                                 line: row.direction.line,
                                 destination: row.destination,

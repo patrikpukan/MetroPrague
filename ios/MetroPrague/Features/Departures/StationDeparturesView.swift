@@ -11,7 +11,7 @@ struct StationDeparturesView: View {
 
     var body: some View {
         TimelineView(.everySecond) { context in
-            let content = model.content(at: context.date)
+            let content = model.content(at: context.renderDate)
             List {
                 Section {
                     ForEach(content.rows) { row in

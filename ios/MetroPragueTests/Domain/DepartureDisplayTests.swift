@@ -61,6 +61,19 @@ struct DepartureDisplayTests {
         #expect(display(departure(secondsFromNow: seconds)) == .now)
     }
 
+    @Test("Whole seconds round down, also before the departure, as Kotlin's Duration does")
+    func wholeSecondsFloor() {
+        #expect(departure(secondsFromNow: -0.5).wholeSecondsUntilDeparture(from: now) == -1)
+        #expect(departure(secondsFromNow: 1.9).wholeSecondsUntilDeparture(from: now) == 1)
+    }
+
+    @Test("A countdown uses one numeral system for minutes and seconds")
+    func countdownDigitsMatch() {
+        var resource = DepartureDisplay.countdown(minutes: 4, seconds: 5).label
+        resource.locale = Locale(identifier: "ar_SA")
+        #expect(String(localized: resource) == "4:05")
+    }
+
     @Test("The predicted time is used when present")
     func predictedTime() {
         let delayed = Departure(

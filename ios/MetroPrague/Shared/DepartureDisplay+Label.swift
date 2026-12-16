@@ -11,8 +11,9 @@ extension DepartureDisplay {
         case .atStation: "At station"
         case .now: "Now"
         case .countdown(let minutes, let seconds):
-            // M:SS, seconds zero padded, matching Android.
-            "\(minutes):\(twoDigits(seconds))"
+            // M:SS, seconds zero padded, matching Android. Both parts are plain strings so the
+            // digits never mix numeral systems (a localized %lld would not match the seconds).
+            "\(String(minutes)):\(twoDigits(seconds))"
         case .atTime(let hour, let minute):
             // A fixed 24-hour HH:mm, zero padded, matching Android.
             "\(twoDigits(hour)):\(twoDigits(minute))"

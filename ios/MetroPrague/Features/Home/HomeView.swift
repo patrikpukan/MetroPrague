@@ -26,7 +26,7 @@ private struct HomeContent: View {
     var body: some View {
         NavigationStack {
             TimelineView(.everySecond) { context in
-                let rows = model.rows(at: context.date)
+                let rows = model.rows(at: context.renderDate)
                 List {
                     ForEach(rows) { row in
                         DirectionRow(
