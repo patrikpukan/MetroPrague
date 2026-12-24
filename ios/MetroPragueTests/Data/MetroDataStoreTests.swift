@@ -48,7 +48,7 @@ struct MetroDataStoreTests {
         #expect(store.status.phase != .idle)
         await store.waitForReload()
 
-        #expect(transport.requests(path: "/v2/pid/departureboards").count == 58)
+        #expect(transport.requests(path: "/v1/v2/pid/departureboards").count == 58)
         let status = store.status
         #expect(status.phase == .idle)
         #expect(status.error == nil)
@@ -120,8 +120,8 @@ struct MetroDataStoreTests {
         store.reload()
         await store.waitForReload()
 
-        #expect(transport.requests(path: "/v2/gtfs/routes").count == 1)
-        #expect(transport.requests(path: "/v2/pid/departureboards").count == 58)
+        #expect(transport.requests(path: "/v1/v2/gtfs/routes").count == 1)
+        #expect(transport.requests(path: "/v1/v2/pid/departureboards").count == 58)
     }
 
     @Test("Saved data is read at launch without requests")
@@ -242,8 +242,8 @@ struct MetroDataStoreTests {
         clock.withLock { $0 = later }
         await store.refreshFavorites(["andel", "muzeum"])
 
-        #expect(transport.requests(path: "/v2/gtfs/routes").count == 1)
-        #expect(transport.requests(path: "/v2/pid/departureboards").count == 58 + 2)
+        #expect(transport.requests(path: "/v1/v2/gtfs/routes").count == 1)
+        #expect(transport.requests(path: "/v1/v2/pid/departureboards").count == 58 + 2)
         #expect(!store.isRefreshingFavorites)
         #expect(store.status.reloadedAt == now)
         #expect(store.status.departureCount == 1)

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Generated departures for builds without a Golemio key. It cannot reload and saves nothing.
+/// Generated departures for unit-test launches and previews. It cannot reload and saves nothing.
 nonisolated struct MockMetroDataSource: MetroDataSource {
     var timeZone: TimeZone = .current
 

@@ -10,7 +10,7 @@ Last checked: 2026-12-24. This is a working report; update it as access, live re
 | Account | Free registration and email verification precede key generation. | Owner completed registration and key generation. |
 | Departures | `GET /v2/pid/departureboards` supports metro departures, realtime prediction, delay, cancellation, and information text. | Manually downloaded departure snapshots; up to 30 departures per station in the next 60 minutes. |
 | Stops | Each existing app station slug maps to metro GTFS platform stop IDs. | Full 58-station physical A/B/C network; current platform IDs and metadata load from GTFS endpoints. |
-| App | Android uses the backend proxy in all builds. iOS Debug uses Golemio directly when a local key is set; iOS Release uses mocks. | Android switched on 2026-12-24; iOS is pending. |
+| App | Android and iOS use the backend proxy in all builds. | Both switched on 2026-12-24. |
 
 ## Decisions from project owner (2026-09-26)
 
@@ -24,7 +24,7 @@ Last checked: 2026-12-24. This is a working report; update it as access, live re
 1. The owner registered at the [Golemio API key portal](https://api.golemio.cz/api-keys/), verified email, and generated a key for the [public transport output API](https://api.golemio.cz/pid/docs/openapi/).
 2. The key is stored as a secret of the Worker in `backend/` (see `backend/README.md`). Never paste the token into chat, an issue, a test fixture, or a commit.
 3. **Android:** No key is needed; remove any `GOLEMIO_API_KEY` left in `android/local.properties`. Every build, including release, uses live data through the proxy. Only instrumentation tests use mocks. Opening the app downloads the dataset when it is missing or at least five minutes old, and the app reloads it every five minutes while visible; **Settings → Metro data → Reload data** starts a reload manually.
-4. **iOS:** Copy `ios/Config/Secrets.example.xcconfig` to the gitignored `ios/Config/Secrets.xcconfig` and set `GOLEMIO_API_KEY` there. Only Debug builds include it; Release builds and unit-test runs always use mock departures. With a key, opening the app downloads the dataset when it is missing or at least five minutes old, and the app reloads it every five minutes while its scene is not in the background; **Settings → Metro data → Reload data** starts a reload manually. A Debug build **does** contain the key and must not be distributed.
+4. **iOS:** No key is needed; remove any `GOLEMIO_API_KEY` left in `ios/Config/Secrets.xcconfig`. Every build, including Release, uses live data through the proxy. Only unit-test launches and previews use mocks. Opening the app downloads the dataset when it is missing or at least five minutes old, and the app reloads it every five minutes while its scene is not in the background; **Settings → Metro data → Reload data** starts a reload manually.
 5. The [portal terms](https://api.golemio.cz/api-keys/terms-and-conditions) (Czech, effective 2019-08-19, read 2026-12-24) allow downloading, copying, distributing, and adapting the datasets and applications derived from them, commercially or not. They prohibit deliberately overloading the account, with "the same calls from many devices" and repeated identical calls as examples, so public builds should use the caching proxy. The service comes without any availability guarantee and may change without notice. The terms do not mention proxies, caching, or attribution; the owner can confirm those with golemio@operatorict.cz. This is a reading of the terms, not legal advice.
 
 No paid plan, organization approval, or extra account was found in the public registration instructions. If the portal asks for any additional step, record it here.
@@ -67,7 +67,7 @@ This stores the metadata and current departure data needed by the metro app. It 
 | Small proxy calls Golemio | Keeps upstream key off devices; can cache common boards, apply limits, and rotate the key centrally. | Hosting, monitoring, and abuse protection become our responsibility. Prefer if public usage grows or provider terms require key confidentiality. A public proxy endpoint still needs protection from abusive callers. |
 | [PID GTFS Static feed](https://pid.cz/en/opendata/) for scheduled times | Public daily timetable download avoids an app-held Golemio key for **scheduled** service. PID documents metro station structure and a roughly 14-day timetable horizon. | Does not by itself provide live prediction, cancellation, or delay. It could be an offline schedule layer alongside Golemio, not a drop-in replacement for the departure board. |
 
-**Current choice (2026-12-24):** public builds use the Cloudflare Worker in `backend/`, deployed at `https://metroprague-api.pukan.dev`. It serves `/v1/<Golemio path>` for the endpoints the apps use and keeps the token as a Worker secret. Android uses it in all builds; iOS still calls Golemio directly until its own PR. Do not commit or distribute the token.
+**Current choice (2026-12-24):** public builds use the Cloudflare Worker in `backend/`, deployed at `https://metroprague-api.pukan.dev`. It serves `/v1/<Golemio path>` for the endpoints the apps use and keeps the token as a Worker secret. Android and iOS use it in all builds. Do not commit or distribute the token.
 
 ## Free or no-additional-cost proxy hosting (checked 2026-09-27)
 

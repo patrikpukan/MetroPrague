@@ -6,17 +6,18 @@ import Testing
 
 @Suite("GolemioHTTPClient")
 struct GolemioHTTPClientTests {
-    private let url = URL(string: "https://api.golemio.cz/v2/test")!
+    private let url = URL(string: "https://metroprague-api.pukan.dev/v1/v2/test")!
     private let clock = TestClock()
 
-    @Test("Requests send the key, JSON accept header, and a 10-second timeout")
+    @Test("Requests carry no key, skip the local cache, accept JSON, and time out after 10 seconds")
     func headers() async throws {
         let transport = FakeTransport()
-        let client = GolemioHTTPClient(apiKey: "secret", transport: transport, clock: clock)
+        let client = GolemioHTTPClient(transport: transport, clock: clock)
         _ = try await client.get(url)
 
         let request = try #require(transport.requests.first)
-        #expect(request.value(forHTTPHeaderField: "X-Access-Token") == "secret")
+        #expect(request.value(forHTTPHeaderField: "X-Access-Token") == nil)
+        #expect(request.cachePolicy == .reloadIgnoringLocalCacheData)
         #expect(request.value(forHTTPHeaderField: "Accept") == "application/json")
         #expect(request.timeoutInterval == 10)
     }

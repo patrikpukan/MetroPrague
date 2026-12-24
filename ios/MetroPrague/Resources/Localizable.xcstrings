@@ -58,9 +58,6 @@
     "Favorites" : {
 
     },
-    "Golemio rejected the API key. Previous saved data was kept." : {
-
-    },
     "Golemio’s request limit was reached. Wait before trying again. Previous saved data was kept." : {
 
     },
@@ -140,6 +137,9 @@
 
     },
     "System default" : {
+
+    },
+    "The metro data service is unavailable. Previous saved data was kept." : {
 
     },
     "Theme" : {

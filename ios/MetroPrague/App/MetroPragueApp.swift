@@ -12,9 +12,7 @@ struct MetroPragueApp: App {
     // one, so both are created here.
     init() {
         let metroData = MetroDataStore(
-            source: Self.makeDataSource(
-                apiKey: AppConfiguration.main.golemioAPIKey,
-                environment: ProcessInfo.processInfo.environment))
+            source: Self.makeDataSource(environment: ProcessInfo.processInfo.environment))
         _metroData = State(initialValue: metroData)
         _reloader = State(initialValue: MetroAutoReloader(metroData: metroData))
     }
@@ -37,15 +35,12 @@ struct MetroPragueApp: App {
         }
     }
 
-    /// Live data needs a Golemio key, which only Debug builds can contain. Other builds use
-    /// generated departures, as on Android. Unit tests run inside the app, so the test host
-    /// never goes live: launching it would otherwise download from Golemio. XCTest sets
+    /// Every build uses live data. Unit tests run inside the app, so the test host uses generated
+    /// departures instead: launching it would otherwise download data. XCTest sets
     /// `XCTestConfigurationFilePath` in the host's environment, also for Swift Testing.
-    static func makeDataSource(
-        apiKey: String?, environment: [String: String]
-    ) -> any MetroDataSource {
+    static func makeDataSource(environment: [String: String]) -> any MetroDataSource {
         let isTestHost = environment["XCTestConfigurationFilePath"] != nil
-        guard !isTestHost, let apiKey else { return MockMetroDataSource() }
-        return GolemioMetroDataSource(client: GolemioHTTPClient(apiKey: apiKey))
+        guard !isTestHost else { return MockMetroDataSource() }
+        return GolemioMetroDataSource(client: GolemioHTTPClient())
     }
 }

@@ -29,8 +29,7 @@ nonisolated final class TestClock: Sendable {
 
 extension GolemioHTTPClient {
     /// A client on `clock` that never really sleeps.
-    init(apiKey: String = "test-key", transport: any HTTPTransport, clock: TestClock) {
-        self.init(
-            apiKey: apiKey, transport: transport, now: { clock.now }, sleep: { clock.sleep($0) })
+    init(transport: any HTTPTransport, clock: TestClock) {
+        self.init(transport: transport, now: { clock.now }, sleep: { clock.sleep($0) })
     }
 }

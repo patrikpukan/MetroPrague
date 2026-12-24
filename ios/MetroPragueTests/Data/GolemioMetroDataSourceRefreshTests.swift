@@ -49,7 +49,7 @@ struct GolemioMetroDataSourceRefreshTests {
 
     /// The stop IDs of each board request, in request order.
     private func requestedStopIDs(_ transport: FakeTransport) -> [[String]] {
-        transport.requests(path: "/v2/pid/departureboards").map { request in
+        transport.requests(path: "/v1/v2/pid/departureboards").map { request in
             let items =
                 URLComponents(url: request.url!, resolvingAgainstBaseURL: false)?
                 .queryItems ?? []

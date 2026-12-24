@@ -52,7 +52,7 @@ struct MetroDataStatusTextTests {
         arguments: [
             (
                 MetroReloadError.authentication,
-                "Golemio rejected the API key. Previous saved data was kept."
+                "The metro data service is unavailable. Previous saved data was kept."
             ),
             (
                 .rateLimited,

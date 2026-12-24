@@ -103,13 +103,13 @@ nonisolated enum MetroTestData {
             let path = url.path()
             let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
             switch path {
-            case "/v2/pid/departureboards":
+            case "/v1/v2/pid/departureboards":
                 return try await board(request)
-            case "/v2/gtfs/routes":
+            case "/v1/v2/gtfs/routes":
                 return FakeTransport.Reply(body: json(routes))
-            case "/v2/gtfs/stops":
+            case "/v1/v2/gtfs/stops":
                 return FakeTransport.Reply(body: json(["features": stops]))
-            case "/v2/gtfs/trips":
+            case "/v1/v2/gtfs/trips":
                 let stopID = query.first { $0.name == "stopId" }?.value
                 let offset = query.first { $0.name == "offset" }?.value
                 let isFirstPage = stopID == MetroNetwork.seedPlatforms[0] && offset == "0"

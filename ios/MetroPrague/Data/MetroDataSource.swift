@@ -7,8 +7,8 @@ nonisolated enum MetroReloadPhase: Hashable, Sendable {
     case loadingBoards(completed: Int, total: Int)
 }
 
-/// Provides saved metro data and departure boards. The app uses `GolemioMetroDataSource` when
-/// it has a Golemio key and `MockMetroDataSource` otherwise, so stores and screens never branch.
+/// Provides saved metro data and departure boards. The app uses `GolemioMetroDataSource`;
+/// unit-test launches and previews use `MockMetroDataSource`, so stores and screens never branch.
 nonisolated protocol MetroDataSource: Sendable {
     /// Whether this source can download data.
     var canReload: Bool { get }
