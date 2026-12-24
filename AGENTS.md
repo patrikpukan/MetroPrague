@@ -4,6 +4,7 @@
 
 - `android/` contains the Kotlin, Jetpack Compose, and Gradle Android app.
 - `ios/` contains the SwiftUI and Xcode iOS app.
+- `backend/` contains the Cloudflare Worker that proxies Golemio and holds its API key.
 - `scripts/` contains root-level build, test, install, and log helpers (`scripts/android.sh`,
   `scripts/ios.sh`).
 - `docs/product/` contains shared feature behavior, platform status, and product decisions.
