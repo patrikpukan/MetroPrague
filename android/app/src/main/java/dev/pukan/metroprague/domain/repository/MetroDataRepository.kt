@@ -18,5 +18,8 @@ data class MetroDataStatus(
 interface MetroDataRepository {
     val status: Flow<MetroDataStatus>
     suspend fun reload()
+
+    /** Waits for a running [refreshStations] to end. Cancelling the caller stops the wait. */
+    suspend fun awaitRefresh() = Unit
     suspend fun refreshStations(stationIds: Set<String>) = Unit
 }

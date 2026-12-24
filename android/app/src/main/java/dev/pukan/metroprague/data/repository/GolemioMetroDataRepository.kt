@@ -56,14 +56,19 @@ internal class GolemioMetroDataRepository @Inject constructor(
         progress.value = MetroDataStatus(canReload = true, isReloading = true)
         // Owned by the app scope so leaving Settings does not discard a reload in progress.
         // Cancelling the caller only stops waiting; the lock is released when the work itself ends.
-        // A favorites refresh may be running, as when the app opens on Home: wait for it, because a
-        // dropped automatic reload is not retried for five minutes.
+        // Wait for a running favorites refresh instead of dropping the request. Automatic reloads
+        // call awaitRefresh first, so leaving the app during that wait does not queue one here.
         val job = scope.launch(Dispatchers.IO) { syncMutex.withLock { download() } }
         job.invokeOnCompletion {
             progress.update { it.copy(isReloading = false) }
             reloadMutex.unlock()
         }
         job.join()
+    }
+
+    override suspend fun awaitRefresh() {
+        // A reload also holds the lock, but it is not a refresh.
+        if (!reloadMutex.isLocked) syncMutex.withLock { }
     }
 
     override suspend fun refreshStations(stationIds: Set<String>) {

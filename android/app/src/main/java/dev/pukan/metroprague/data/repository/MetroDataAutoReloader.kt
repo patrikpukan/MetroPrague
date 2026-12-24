@@ -33,6 +33,10 @@ class MetroDataAutoReloader @Inject constructor(
             if (waitMillis > 0) {
                 delay(waitMillis)
             } else {
+                // When the app opens on Home, a favorites refresh is usually running. Waiting for it
+                // here keeps the wait tied to the visible app: leaving cancels it before anything is
+                // recorded or downloaded, and the next start tries again at once.
+                repository.awaitRefresh()
                 // Recorded before the attempt: the download runs in the application scope and can
                 // fail after this caller was cancelled (app backgrounded, rotation), and the next
                 // start must still wait a full interval instead of retrying straight away.

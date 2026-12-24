@@ -174,6 +174,37 @@ class GolemioMetroDataRepositoryTest {
         assertFalse(repository.status.first().isReloading)
     }
 
+    @Test
+    fun `awaitRefresh waits for a refresh but not for a reload`() = runTest {
+        val refreshEntered = CompletableDeferred<Unit>()
+        val refreshWait = CompletableDeferred<Unit>()
+        val reloadEntered = CompletableDeferred<Unit>()
+        val reloadWait = CompletableDeferred<Unit>()
+        var calls = 0
+        val repository = repository(GolemioBoardService {
+            when (++calls) {
+                1 -> { refreshEntered.complete(Unit); refreshWait.await() }
+                2 -> { reloadEntered.complete(Unit); reloadWait.await() }
+            }
+            MetroTestData.board
+        })
+        val refresh = launch { repository.refreshStations(setOf("andel")) }
+        refreshEntered.await()
+        val waiting = launch { repository.awaitRefresh() }
+        testScheduler.runCurrent()
+        assertTrue(waiting.isActive)
+        refreshWait.complete(Unit)
+        refresh.join()
+        waiting.join()
+
+        val reload = launch { repository.reload() }
+        reloadEntered.await()
+        repository.awaitRefresh()
+        assertTrue(reload.isActive)
+        reloadWait.complete(Unit)
+        reload.join()
+    }
+
     private fun TestScope.repository(
         service: GolemioBoardService,
         enabled: Boolean = true,

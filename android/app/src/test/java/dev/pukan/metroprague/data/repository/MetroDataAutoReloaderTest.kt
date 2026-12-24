@@ -7,6 +7,7 @@ import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,6 +35,10 @@ class MetroDataAutoReloaderTest {
         private val hangs: Boolean = false,
     ) : MetroDataRepository {
         val reloadTimes = mutableListOf<Long>()
+        var refresh: CompletableDeferred<Unit>? = null
+        override suspend fun awaitRefresh() {
+            refresh?.await()
+        }
         override val status = MutableStateFlow(initial)
         override suspend fun reload() {
             reloadTimes += clock.millis()
@@ -120,6 +125,28 @@ class MetroDataAutoReloaderTest {
         advanceTimeBy(RELOAD_INTERVAL_MILLIS - 60_000L)
         runCurrent()
         assertEquals(listOf(START_MILLIS, START_MILLIS + RELOAD_INTERVAL_MILLIS), repository.reloadTimes)
+        secondVisit.cancel()
+    }
+
+    @Test
+    fun `leaving the app while a refresh runs starts no reload until the next visit`() = runTest {
+        val clock = VirtualClock(this)
+        val repository = FakeRepository(clock, MetroDataStatus(canReload = true))
+        val refresh = CompletableDeferred<Unit>()
+        repository.refresh = refresh
+        val reloader = MetroDataAutoReloader(repository, clock)
+
+        val firstVisit = launch { reloader.run() }
+        runCurrent()
+        firstVisit.cancel()
+        refresh.complete(Unit)
+        advanceTimeBy(10_000L)
+        assertEquals(emptyList<Long>(), repository.reloadTimes)
+
+        // Nothing was attempted, so returning reloads at once.
+        val secondVisit = launch { reloader.run() }
+        runCurrent()
+        assertEquals(listOf(START_MILLIS + 10_000L), repository.reloadTimes)
         secondVisit.cancel()
     }
 
