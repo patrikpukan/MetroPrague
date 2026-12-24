@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 internal class GolemioMetroDataRepository @Inject constructor(
@@ -35,6 +36,10 @@ internal class GolemioMetroDataRepository @Inject constructor(
     private val config: LiveDeparturesConfig,
     @param:ApplicationScope private val scope: CoroutineScope,
 ) : MetroDataRepository {
+    // Held from the reload request until it ends, so duplicate reloads are ignored.
+    private val reloadMutex = Mutex()
+
+    // Held while either a reload or a favorites refresh downloads.
     private val syncMutex = Mutex()
     private val progress = MutableStateFlow(MetroDataStatus(canReload = config.useLiveDepartures))
 
@@ -47,20 +52,23 @@ internal class GolemioMetroDataRepository @Inject constructor(
     }
 
     override suspend fun reload() {
-        if (!config.useLiveDepartures || !syncMutex.tryLock()) return
+        if (!config.useLiveDepartures || !reloadMutex.tryLock()) return
         progress.value = MetroDataStatus(canReload = true, isReloading = true)
         // Owned by the app scope so leaving Settings does not discard a reload in progress.
         // Cancelling the caller only stops waiting; the lock is released when the work itself ends.
-        val job = scope.launch(Dispatchers.IO) { download() }
+        // A favorites refresh may be running, as when the app opens on Home: wait for it, because a
+        // dropped automatic reload is not retried for five minutes.
+        val job = scope.launch(Dispatchers.IO) { syncMutex.withLock { download() } }
         job.invokeOnCompletion {
             progress.update { it.copy(isReloading = false) }
-            syncMutex.unlock()
+            reloadMutex.unlock()
         }
         job.join()
     }
 
     override suspend fun refreshStations(stationIds: Set<String>) {
-        if (!config.useLiveDepartures || stationIds.isEmpty() || !syncMutex.tryLock()) return
+        if (!config.useLiveDepartures || stationIds.isEmpty()) return
+        if (reloadMutex.isLocked || !syncMutex.tryLock()) return
         try {
             withContext(Dispatchers.IO) {
                 val snapshot = store.data.first()

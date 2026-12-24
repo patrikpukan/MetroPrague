@@ -144,6 +144,36 @@ class GolemioMetroDataRepositoryTest {
         assertTrue("andel" in emptyStore.data.value.boards)
     }
 
+    @Test
+    fun `reload requested during a favorites refresh runs once the refresh ends`() = runTest {
+        val entered = CompletableDeferred<Unit>()
+        val wait = CompletableDeferred<Unit>()
+        var calls = 0
+        val repository = repository(GolemioBoardService {
+            if (++calls == 1) {
+                entered.complete(Unit)
+                wait.await()
+            }
+            MetroTestData.board
+        })
+        val refresh = launch { repository.refreshStations(setOf("andel")) }
+        entered.await()
+        val reload = launch { repository.reload() }
+        repository.status.first { it.isReloading }
+
+        // While the reload waits, duplicate reloads and further refreshes are ignored.
+        repository.reload()
+        repository.refreshStations(setOf("muzeum"))
+        assertEquals(1, calls)
+
+        wait.complete(Unit)
+        refresh.join()
+        reload.join()
+        assertEquals(1 + 58, calls)
+        assertEquals(clock.millis(), store.data.value.reloadedAtMillis)
+        assertFalse(repository.status.first().isReloading)
+    }
+
     private fun TestScope.repository(
         service: GolemioBoardService,
         enabled: Boolean = true,
