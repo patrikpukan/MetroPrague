@@ -1,0 +1,107 @@
+<resources>
+    <string name="resources_language">cs</string>
+
+    <!-- Bottom navigation -->
+    <string name="navigation_home">Domů</string>
+    <string name="navigation_search">Hledat</string>
+    <string name="navigation_settings">Nastavení</string>
+
+    <!-- Departures -->
+    <string name="departure_no_service">Žádné odjezdy</string>
+    <string name="departure_unavailable">Aktuální odjezdy nejsou k dispozici</string>
+    <string name="departure_stale">Aktualizujte odjezdy v Nastavení</string>
+    <string name="departure_cancelled">Zrušeno</string>
+    <string name="departure_at_station">Ve stanici</string>
+    <string name="departure_now">Nyní</string>
+    <string name="departure_in_minutes">%1$d min</string>
+    <string name="direction_toward">Směr %1$s</string>
+    <string name="line_label">Linka %1$s</string>
+
+    <!-- Direction picker -->
+    <string name="direction_picker_title">Vyberte směr</string>
+    <string name="direction_picker_close">Zavřít</string>
+    <string name="favorite_add">Přidat do oblíbených</string>
+    <string name="favorite_remove">Odebrat z oblíbených</string>
+    <string name="navigate_back">Zpět</string>
+
+    <!-- Home -->
+    <string name="home_title">Oblíbené</string>
+    <string name="home_empty_title">Zatím žádné oblíbené</string>
+    <string name="home_empty_body">Vyhledejte stanici, vyberte směr a přidejte si ho sem.</string>
+    <string name="home_empty_action">Hledat stanice</string>
+    <string name="home_following_departure">Další: %1$s</string>
+    <string name="favorite_swipe_remove">Odebrat</string>
+    <string name="favorite_removed_message">Odebráno: %1$s</string>
+    <string name="favorite_removed_undo">Vrátit zpět</string>
+
+    <!-- Settings screen -->
+    <string name="settings_title">Nastavení</string>
+    <string name="settings_metro_data">Data metra</string>
+    <string name="settings_data_description">Stanice a odjezdy se ukládají v tomto zařízení a při otevřené aplikaci se automaticky aktualizují každých 5\u00A0minut. Platnost uložených odjezdů vyprší po 5\u00A0minutách.</string>
+    <string name="settings_data_not_loaded">Zatím nejsou uložena žádná data metra. Aktualizací načtete stanice a odjezdy.</string>
+    <plurals name="settings_data_station_count">
+        <item quantity="one">%1$d stanice</item>
+        <item quantity="few">%1$d stanice</item>
+        <item quantity="many">%1$d stanice</item>
+        <item quantity="other">%1$d stanic</item>
+    </plurals>
+    <plurals name="settings_data_departure_count">
+        <item quantity="one">%1$,d uložený odjezd</item>
+        <item quantity="few">%1$,d uložené odjezdy</item>
+        <item quantity="many">%1$,d uloženého odjezdu</item>
+        <item quantity="other">%1$,d uložených odjezdů</item>
+    </plurals>
+    <string name="settings_data_last_reload">Poslední aktualizace: %1$s</string>
+    <string name="settings_data_loading_catalogue">Načítání linek, stanic a nástupišť…</string>
+    <plurals name="settings_data_loading_boards">
+        <item quantity="one">Načítání odjezdů: %1$d z %2$d stanice…</item>
+        <item quantity="few">Načítání odjezdů: %1$d z %2$d stanic…</item>
+        <item quantity="many">Načítání odjezdů: %1$d z %2$d stanice…</item>
+        <item quantity="other">Načítání odjezdů: %1$d z %2$d stanic…</item>
+    </plurals>
+    <string name="settings_data_reload">Aktualizovat data</string>
+    <string name="settings_data_reload_unavailable">V tomto sestavení nelze data aktualizovat.</string>
+    <string name="settings_data_auth_error">Služba s daty metra není dostupná. Dříve uložená data zůstala zachována.</string>
+    <string name="settings_data_rate_error">Byl dosažen limit požadavků služby Golemio. Než to zkusíte znovu, chvíli počkejte. Dříve uložená data zůstala zachována.</string>
+    <string name="settings_data_reload_error">Data metra se nepodařilo aktualizovat. Zkontrolujte připojení a zkuste to znovu. Dříve uložená data zůstala zachována.</string>
+
+    <!-- Settings section headers -->
+    <string name="settings_section_appearance">Vzhled</string>
+    <string name="settings_section_language">Jazyk</string>
+    <string name="settings_section_about">O aplikaci</string>
+
+    <!-- Settings row labels -->
+    <string name="settings_theme_label">Motiv</string>
+    <string name="settings_language_label">Jazyk</string>
+    <string name="settings_changelog_label">Seznam změn</string>
+    <string name="settings_version_label">Verze aplikace</string>
+
+    <!-- Theme options -->
+    <string name="settings_theme_system">Podle systému</string>
+    <string name="settings_theme_light">Světlý</string>
+    <string name="settings_theme_dark">Tmavý</string>
+
+    <!-- Language options -->
+    <string name="settings_language_system">Podle systému</string>
+
+    <!-- Dialog titles -->
+    <string name="settings_theme_dialog_title">Motiv</string>
+    <string name="settings_language_dialog_title">Jazyk</string>
+    <string name="settings_changelog_dialog_title">Seznam změn</string>
+
+    <!-- Dialog action buttons -->
+    <string name="settings_dialog_dismiss">Zrušit</string>
+    <string name="settings_dialog_close">Zavřít</string>
+
+    <!-- Changelog version heading -->
+    <string name="settings_changelog_version_heading">Verze %1$s</string>
+
+    <!-- Changelog notes for version 1.0.0 -->
+    <string name="settings_changelog_1_0_note_1">První vydání.</string>
+    <string name="settings_changelog_1_0_note_2">Vyhledávání linek a stanic pražského metra.</string>
+    <string name="settings_changelog_1_0_note_3">Nastavení motivu a jazyka.</string>
+    <string name="search_placeholder">Hledat stanice…</string>
+    <string name="search_clear">Vymazat hledání</string>
+    <string name="search_filter_all">Vše</string>
+    <string name="search_filter_line">Linka %1$s</string>
+</resources>

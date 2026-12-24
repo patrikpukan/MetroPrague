@@ -3,7 +3,9 @@ package dev.pukan.metroprague.ui.screens.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.pukan.metroprague.data.preferences.AppLanguageRepository
 import dev.pukan.metroprague.data.preferences.UserPreferencesRepository
+import dev.pukan.metroprague.domain.model.AppLanguage
 import dev.pukan.metroprague.domain.model.AppVersion
 import dev.pukan.metroprague.domain.model.ThemePreference
 import dev.pukan.metroprague.domain.repository.MetroDataRepository
@@ -19,16 +21,17 @@ import javax.inject.Inject
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val repository: UserPreferencesRepository,
+    private val appLanguageRepository: AppLanguageRepository,
     private val metroDataRepository: MetroDataRepository,
     private val appVersion: AppVersion,
 ) : ViewModel() {
 
     private data class TransientState(
-        val language: AppLanguage = AppLanguage.System,
+        val language: AppLanguage,
         val activeDialog: SettingsDialog = SettingsDialog.None,
     )
 
-    private val transient = MutableStateFlow(TransientState())
+    private val transient = MutableStateFlow(TransientState(language = appLanguageRepository.getLanguage()))
 
     val uiState: StateFlow<SettingsUiState> =
         combine(repository.themePreference, transient, metroDataRepository.status) { theme, tr, data ->
@@ -44,6 +47,7 @@ class SettingsViewModel @Inject constructor(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = SettingsUiState(
+                language = transient.value.language,
                 versionName = appVersion.name,
                 versionCode = appVersion.code,
             ),
@@ -63,7 +67,15 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun selectLanguage(language: AppLanguage) {
-        transient.update { it.copy(language = language, activeDialog = SettingsDialog.None) }
+        transient.update { it.copy(activeDialog = SettingsDialog.None) }
+        appLanguageRepository.setLanguage(language)
+        refreshLanguage()
+    }
+
+    /** Picks up a change made outside the app, in the system's App languages settings. */
+    fun refreshLanguage() {
+        val language = appLanguageRepository.getLanguage()
+        transient.update { it.copy(language = language) }
     }
 
     fun openChangelog() {

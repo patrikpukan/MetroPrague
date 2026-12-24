@@ -1,9 +1,10 @@
 package dev.pukan.metroprague.ui.screens.settings
 
+import androidx.annotation.StringRes
+import dev.pukan.metroprague.R
+import dev.pukan.metroprague.domain.model.AppLanguage
 import dev.pukan.metroprague.domain.model.ThemePreference
 import dev.pukan.metroprague.domain.repository.MetroDataStatus
-
-enum class AppLanguage { System, English, Czech }
 
 sealed interface SettingsDialog {
     data object None : SettingsDialog
@@ -14,7 +15,7 @@ sealed interface SettingsDialog {
 
 data class ChangelogEntry(
     val version: String,
-    val notes: List<String>,
+    @param:StringRes val notes: List<Int>,
 )
 
 data class SettingsUiState(
@@ -29,9 +30,9 @@ data class SettingsUiState(
         ChangelogEntry(
             version = "1.0.0",
             notes = listOf(
-                "Initial release.",
-                "Metro Prague line and station search.",
-                "Theme and language preferences.",
+                R.string.settings_changelog_1_0_note_1,
+                R.string.settings_changelog_1_0_note_2,
+                R.string.settings_changelog_1_0_note_3,
             ),
         ),
     ),

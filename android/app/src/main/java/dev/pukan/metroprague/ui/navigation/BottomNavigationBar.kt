@@ -6,6 +6,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -23,9 +24,10 @@ fun BottomNavigationBar(navController: NavController) {
                 it.hasRoute(item.route::class)
             } == true
             
+            val title = stringResource(item.title)
             NavigationBarItem(
-                icon = { Icon(item.icon, contentDescription = item.title) },
-                label = { Text(item.title) },
+                icon = { Icon(item.icon, contentDescription = title) },
+                label = { Text(title) },
                 selected = isSelected,
                 onClick = { navController.navigateToTopLevel(item.route) }
             )

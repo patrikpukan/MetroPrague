@@ -7,7 +7,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
@@ -21,8 +23,10 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.pukan.metroprague.domain.model.AppLanguage
 import dev.pukan.metroprague.domain.model.ThemePreference
 import dev.pukan.metroprague.ui.theme.MetroPragueTheme
 import org.junit.Test
@@ -102,6 +106,27 @@ class SettingsScreenTest {
             .assertHasClickAction()
     }
 
+    @Test
+    fun languageDialog_scrollsToTheLastChoiceWithLargeText() = runComposeUiTest {
+        setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(2f)) {
+                MetroPragueTheme {
+                    SettingsScreen(
+                        state = SettingsUiState(activeDialog = SettingsDialog.LanguageSelection),
+                        onOpenThemeSelection = {},
+                        onSelectTheme = {},
+                        onOpenLanguageSelection = {},
+                        onSelectLanguage = {},
+                        onOpenChangelog = {},
+                        onDismissDialog = {},
+                    )
+                }
+            }
+        }
+
+        onNodeWithText("Deutsch").performScrollTo().assertIsDisplayed()
+    }
+
     // --- Theme dialog tests ---
 
     @Test
@@ -155,7 +180,7 @@ class SettingsScreenTest {
     // --- Language dialog tests ---
 
     @Test
-    fun languageRow_click_opensDialogWithAllThreeChoices() = runComposeUiTest {
+    fun languageRow_click_opensDialogWithEveryLanguageInItsOwnName() = runComposeUiTest {
         setStatefulContent()
 
         onAllNodesWithText("Language")
@@ -163,8 +188,9 @@ class SettingsScreenTest {
             .performClick()
 
         onNode(hasText("System default") and hasRole(Role.RadioButton)).assertIsDisplayed()
-        onNode(hasText("English") and hasRole(Role.RadioButton)).assertIsDisplayed()
-        onNode(hasText("Czech") and hasRole(Role.RadioButton)).assertIsDisplayed()
+        listOf("English", "Čeština", "Slovenčina", "Deutsch").forEach { name ->
+            onNode(hasText(name) and hasRole(Role.RadioButton)).assertIsDisplayed()
+        }
     }
 
     @Test
@@ -174,10 +200,23 @@ class SettingsScreenTest {
         onAllNodesWithText("Language")
             .filterToOne(hasClickAction())
             .performClick()
-        onNode(hasText("Czech") and hasRole(Role.RadioButton)).performClick()
+        onNode(hasText("Čeština") and hasRole(Role.RadioButton)).performClick()
 
         onNodeWithText("Cancel").assertDoesNotExist()
-        onNodeWithText("Czech").assertIsDisplayed()
+        onNodeWithText("Čeština").assertIsDisplayed()
+    }
+
+    @Test
+    fun languageDialog_currentSelectionIsMarkedSelected() = runComposeUiTest {
+        setStatelessContent(
+            state = SettingsUiState(
+                language = AppLanguage.German,
+                activeDialog = SettingsDialog.LanguageSelection,
+            )
+        )
+
+        onNode(hasText("Deutsch") and hasRole(Role.RadioButton)).assertIsSelected()
+        onNode(hasText("System default") and hasRole(Role.RadioButton)).assertIsNotSelected()
     }
 
     // --- Changelog dialog tests ---

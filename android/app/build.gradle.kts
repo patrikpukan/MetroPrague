@@ -24,6 +24,21 @@ android {
         }
     }
 
+    androidResources {
+        // Lists the app in the system's App languages settings. The default language comes from
+        // res/resources.properties, the others from the values-* folders.
+        generateLocaleConfig = true
+        // Drops library translations into other languages, so no screen mixes languages.
+        localeFilters += listOf("en", "cs", "sk", "de")
+    }
+    bundle {
+        language {
+            // The in-app language choice must work for a language the device does not list, so
+            // Google Play has to install every language with the base APK.
+            enableSplit = false
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false

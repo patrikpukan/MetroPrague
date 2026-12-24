@@ -1,23 +1,25 @@
 package dev.pukan.metroprague.ui.navigation
 
+import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.SavedStateHandle
+import dev.pukan.metroprague.R
 import dev.pukan.metroprague.domain.model.Line
 import kotlinx.serialization.Serializable
 
 val navigationItems = listOf(
-    NavigationItem(HomeRoute, "Home", Icons.Default.Home),
-    NavigationItem(SearchRoute, "Search", Icons.Default.Search),
-    NavigationItem(SettingsRoute, "Settings", Icons.Default.Settings)
+    NavigationItem(HomeRoute, R.string.navigation_home, Icons.Default.Home),
+    NavigationItem(SearchRoute, R.string.navigation_search, Icons.Default.Search),
+    NavigationItem(SettingsRoute, R.string.navigation_settings, Icons.Default.Settings)
 )
 
 data class NavigationItem<T : Any>(
     val route: T,
-    val title: String,
+    @param:StringRes val title: Int,
     val icon: ImageVector
 )
 

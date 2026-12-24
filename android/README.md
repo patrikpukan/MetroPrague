@@ -90,6 +90,13 @@ Runs instrumentation and Compose UI tests on a connected device or emulator.
 
 Removes generated build output.
 
+## Languages
+
+The app is available in English (`res/values`, the default), Czech, Slovak, and German. Users choose
+the language in the app's Settings or in the system's App languages settings. Add every new
+user-facing string to all four `strings.xml` files; lint reports missing translations. To add a
+language, see [the localization plan](../docs/ai/plans/localization-android-plan.md).
+
 ## Testing and Quality
 
 New features should include deterministic unit tests covering at least one happy path and one edge

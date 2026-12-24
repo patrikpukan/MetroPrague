@@ -22,8 +22,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.pukan.metroprague.R
+import dev.pukan.metroprague.domain.model.AppLanguage
 import dev.pukan.metroprague.domain.model.ThemePreference
 import dev.pukan.metroprague.ui.theme.MetroPragueTheme
 
@@ -140,7 +142,7 @@ private fun ChangelogDialog(
                     )
                     entry.notes.forEach { note ->
                         Text(
-                            text = "• $note",
+                            text = "• ${stringResource(note)}",
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.padding(start = 8.dp, bottom = 4.dp),
                         )
@@ -169,6 +171,8 @@ private fun AppLanguage.label(): String = when (this) {
     AppLanguage.System -> stringResource(R.string.settings_language_system)
     AppLanguage.English -> stringResource(R.string.settings_language_english)
     AppLanguage.Czech -> stringResource(R.string.settings_language_czech)
+    AppLanguage.Slovak -> stringResource(R.string.settings_language_slovak)
+    AppLanguage.German -> stringResource(R.string.settings_language_german)
 }
 
 @Composable
@@ -176,6 +180,10 @@ fun SettingsScreenRoute(
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    LifecycleResumeEffect(viewModel) {
+        viewModel.refreshLanguage()
+        onPauseOrDispose {}
+    }
     SettingsScreen(
         state = state,
         onOpenThemeSelection = viewModel::openThemeSelection,

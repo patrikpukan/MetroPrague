@@ -1,6 +1,8 @@
 package dev.pukan.metroprague.ui.screens.settings
 
+import dev.pukan.metroprague.data.preferences.AppLanguageRepository
 import dev.pukan.metroprague.data.preferences.UserPreferencesRepository
+import dev.pukan.metroprague.domain.model.AppLanguage
 import dev.pukan.metroprague.domain.model.AppVersion
 import dev.pukan.metroprague.domain.model.ThemePreference
 import dev.pukan.metroprague.domain.repository.MetroDataRepository
@@ -55,8 +57,15 @@ class SettingsViewModelTest {
         override suspend fun reload() { reloadCount++ }
     }
 
+    /** Stands in for the platform, which can also change the language from its own settings. */
+    private var platformLanguage = AppLanguage.System
+    private val languageRepository = object : AppLanguageRepository {
+        override fun getLanguage() = platformLanguage
+        override fun setLanguage(language: AppLanguage) { platformLanguage = language }
+    }
+
     private fun viewModel() =
-        SettingsViewModel(repository, metroRepository, AppVersion(name = "2.3.4", code = 56))
+        SettingsViewModel(repository, languageRepository, metroRepository, AppVersion(name = "2.3.4", code = 56))
 
     private fun subscribeAndCollect(vm: SettingsViewModel, scope: kotlinx.coroutines.CoroutineScope) {
         scope.launch(UnconfinedTestDispatcher(testDispatcher.scheduler)) {
@@ -149,7 +158,7 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `selectLanguage Czech updates language and closes dialog`() = runTest {
+    fun `selectLanguage Czech sets the platform language and closes dialog`() = runTest {
         val vm = viewModel()
         subscribeAndCollect(vm, backgroundScope)
         vm.openLanguageSelection()
@@ -158,11 +167,49 @@ class SettingsViewModelTest {
 
         val state = vm.uiState.value
         assertEquals(AppLanguage.Czech, state.language)
+        assertEquals(AppLanguage.Czech, platformLanguage)
         assertEquals(SettingsDialog.None, state.activeDialog)
     }
 
     @Test
-    fun `selectLanguage does not write to repository`() = runTest {
+    fun `initial state already shows the platform language`() = runTest {
+        platformLanguage = AppLanguage.German
+
+        // Read before anything collects, so the row never flashes "System default".
+        assertEquals(AppLanguage.German, viewModel().uiState.value.language)
+    }
+
+    @Test
+    fun `refreshLanguage picks up a change made in system settings`() = runTest {
+        val vm = viewModel()
+        subscribeAndCollect(vm, backgroundScope)
+        vm.selectLanguage(AppLanguage.Czech)
+
+        platformLanguage = AppLanguage.Slovak
+        vm.refreshLanguage()
+        assertEquals(AppLanguage.Slovak, vm.uiState.value.language)
+
+        platformLanguage = AppLanguage.System
+        vm.refreshLanguage()
+        assertEquals(AppLanguage.System, vm.uiState.value.language)
+    }
+
+    @Test
+    fun `selectLanguage shows what the platform kept rather than what was requested`() = runTest {
+        val ignoring = object : AppLanguageRepository {
+            override fun getLanguage() = AppLanguage.English
+            override fun setLanguage(language: AppLanguage) = Unit
+        }
+        val vm = SettingsViewModel(repository, ignoring, metroRepository, AppVersion("2.3.4", 56))
+        subscribeAndCollect(vm, backgroundScope)
+
+        vm.selectLanguage(AppLanguage.German)
+
+        assertEquals(AppLanguage.English, vm.uiState.value.language)
+    }
+
+    @Test
+    fun `selectLanguage does not write to the preferences repository`() = runTest {
         val vm = viewModel()
         subscribeAndCollect(vm, backgroundScope)
 
