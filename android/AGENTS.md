@@ -23,6 +23,8 @@ This file covers the Android app in this directory. Repository-wide rules are in
       (API 37.2).
     - `scripts/android.sh install` — build and install the debug APK (`installDebug`) for
       `dev.pukan.metroprague`.
+    - `scripts/android.sh bundle` — build the signed release bundle for Google Play. It needs the
+      owner's upload key; never create, print, or commit the key or `keystore.properties`.
     - `scripts/android.sh logs` — stream `adb logcat` filtered to `dev.pukan.metroprague`.
     - `scripts/android.sh adb ...` — run `adb` with SDK `platform-tools` on `PATH`.
     - `scripts/android.sh clean` — remove build outputs if you hit cache issues.

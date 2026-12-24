@@ -90,6 +90,27 @@ Runs instrumentation and Compose UI tests on a connected device or emulator.
 
 Removes generated build output.
 
+## Release Signing
+
+Google Play accepts only signed bundles. Google keeps the key that signs the installed app (Play App
+Signing); this project needs only an upload key. Create it once, from the repository root:
+
+```bash
+scripts/android.sh create-upload-key
+```
+
+It asks for a password, creates `~/.android/metroprague-upload.jks`, and writes its location and
+password to the gitignored `android/keystore.properties`. Back up the key and the password. If you lose
+them, the Play Console account owner can request an upload key reset.
+
+```bash
+scripts/android.sh bundle
+```
+
+Builds `app/build/outputs/bundle/release/app-release.aab` and checks that it is signed. Increase
+`versionCode` before each upload; Google Play rejects a number it has seen before. Without
+`keystore.properties`, for example in CI, release builds still work but are unsigned.
+
 ## Languages
 
 The app is available in English (`res/values`, the default), Czech, Slovak, and German. Users choose
