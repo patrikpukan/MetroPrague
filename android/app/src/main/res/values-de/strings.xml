@@ -1,4 +1,6 @@
 <resources>
+    <string name="resources_language">de</string>
+
     <!-- Bottom navigation -->
     <string name="navigation_home">Start</string>
     <string name="navigation_search">Suche</string>
@@ -25,7 +27,7 @@
     <!-- Home -->
     <string name="home_title">Favoriten</string>
     <string name="home_empty_title">Noch keine Favoriten</string>
-    <string name="home_empty_body">Suchen Sie eine Station und wählen Sie eine Richtung, um sie hier hinzuzufügen.</string>
+    <string name="home_empty_body">Suchen Sie eine Station und tippen Sie auf den Stern neben der gewünschten Richtung.</string>
     <string name="home_empty_action">Stationen suchen</string>
     <string name="home_following_departure">Danach: %1$s</string>
     <string name="favorite_swipe_remove">Entfernen</string>

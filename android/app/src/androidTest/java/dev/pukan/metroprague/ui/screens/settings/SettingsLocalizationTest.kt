@@ -10,6 +10,8 @@ import androidx.compose.ui.text.intl.LocaleList
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.pukan.metroprague.domain.repository.MetroDataStatus
 import dev.pukan.metroprague.ui.theme.MetroPragueTheme
+import java.util.Calendar
+import java.util.GregorianCalendar
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -48,6 +50,19 @@ class SettingsLocalizationTest {
         assertText("fr", loading(7, 58), "Loading departures: 7 of 58 stations…")
     }
 
+    @Test
+    fun unsupportedLanguage_usesEnglishPluralsAndNumbers() {
+        // French treats zero as singular and groups thousands with a space.
+        assertCounts("fr", stations = 0, departures = 0, "0 stations · 0 saved departures")
+        assertCounts("fr", stations = 58, departures = 1500, "58 stations · 1,500 saved departures")
+    }
+
+    @Test
+    fun reloadTime_usesTheDateFormatOfTheTranslation() {
+        assertReloadTimeContains("fr", "Aug 15, 2026")
+        assertReloadTimeContains("de", "15. Aug. 2026")
+    }
+
     private fun loading(completed: Int, total: Int) =
         MetroDataStatus(canReload = true, isReloading = true, completedStations = completed, totalStations = total)
 
@@ -56,6 +71,16 @@ class SettingsLocalizationTest {
         MetroDataStatus(stationCount = stations, departureCount = departures, reloadedAtMillis = 1_000),
         expected,
     )
+
+    private fun assertReloadTimeContains(language: String, date: String) = runComposeUiTest {
+        val august = GregorianCalendar(2026, Calendar.AUGUST, 15, 12, 0).timeInMillis
+        setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.Locales(LocaleList(language))) {
+                MetroPragueTheme { MetroDataSettings(MetroDataStatus(reloadedAtMillis = august), onReload = {}) }
+            }
+        }
+        onNodeWithText(date, substring = true).assertIsDisplayed()
+    }
 
     private fun assertText(language: String, status: MetroDataStatus, expected: String) = runComposeUiTest {
         setContent {

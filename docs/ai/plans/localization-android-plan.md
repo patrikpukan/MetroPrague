@@ -28,11 +28,14 @@ From `docs/product/features/settings.md` and the other feature specs:
 - `AppLanguageRepository` wraps the framework `LocaleManager`. With `minSdk` 36, AppCompat's
   backport is not needed. The framework reports no change to the app when the resolved language stays
   the same, so `SettingsScreenRoute` reads the language again on every resume.
+- For an unsupported language Android shows the English texts but keeps that language in the
+  configuration. Each `strings.xml` names its own language in `resources_language`, and the Settings
+  data card uses it for plurals, numbers, and the reload time.
 - Bottom navigation labels and changelog notes move from Kotlin code to string resources.
 
 ## Adding a language
 
-Add `values-<tag>/strings.xml`, the tag to `localeFilters`, an `AppLanguage` entry, and the
+Add `values-<tag>/strings.xml` (with its own `resources_language`), the tag to `localeFilters`, an `AppLanguage` entry, and the
 language's own name to `values/strings.xml` and `SettingsScreen`.
 
 ## Tests
@@ -40,6 +43,7 @@ language's own name to `values/strings.xml` and `SettingsScreen`.
 - `AppLanguageTest`: region-qualified, unsupported, malformed, and multiple locales.
 - `SettingsViewModelTest`: choosing a language and picking up a change made outside the app.
 - `LocaleManagerAppLanguageRepositoryTest`: the real `LocaleManager` on a device.
-- `SettingsLocalizationTest`: plural forms per language and the English fallback.
+- `SettingsLocalizationTest`: plural forms and dates per language, and the English fallback.
+- `LanguageSwitchTest`: switches the real app from Settings and from outside while it is stopped.
 - `HiltTestRunner` pins the app's language to English for the run, so tests that match English text
   do not depend on the device language.

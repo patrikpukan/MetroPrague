@@ -1,4 +1,7 @@
 <resources>
+    <!-- The language tag of this file, so code can tell which translation Android picked. -->
+    <string name="resources_language">en</string>
+
     <string name="app_name" translatable="false">MetroPrague</string>
 
     <!-- Bottom navigation -->

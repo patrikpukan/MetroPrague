@@ -1,4 +1,6 @@
 <resources>
+    <string name="resources_language">sk</string>
+
     <!-- Bottom navigation -->
     <string name="navigation_home">Domov</string>
     <string name="navigation_search">Hľadať</string>
@@ -8,7 +10,7 @@
     <string name="departure_no_service">Žiadne odchody</string>
     <string name="departure_unavailable">Aktuálne odchody nie sú k dispozícii</string>
     <string name="departure_stale">Aktualizujte odchody v Nastaveniach</string>
-    <string name="departure_cancelled">Zrušené</string>
+    <string name="departure_cancelled">Zrušený</string>
     <string name="departure_at_station">V stanici</string>
     <string name="departure_now">Teraz</string>
     <string name="departure_in_minutes">%1$d min</string>

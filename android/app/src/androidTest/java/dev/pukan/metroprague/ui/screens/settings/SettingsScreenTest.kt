@@ -7,7 +7,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
@@ -21,6 +23,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.pukan.metroprague.domain.model.AppLanguage
@@ -101,6 +104,27 @@ class SettingsScreenTest {
         onAllNodesWithText("Language")
             .filterToOne(hasClickAction())
             .assertHasClickAction()
+    }
+
+    @Test
+    fun languageDialog_scrollsToTheLastChoiceWithLargeText() = runComposeUiTest {
+        setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(2f)) {
+                MetroPragueTheme {
+                    SettingsScreen(
+                        state = SettingsUiState(activeDialog = SettingsDialog.LanguageSelection),
+                        onOpenThemeSelection = {},
+                        onSelectTheme = {},
+                        onOpenLanguageSelection = {},
+                        onSelectLanguage = {},
+                        onOpenChangelog = {},
+                        onDismissDialog = {},
+                    )
+                }
+            }
+        }
+
+        onNodeWithText("Deutsch").performScrollTo().assertIsDisplayed()
     }
 
     // --- Theme dialog tests ---
