@@ -1,0 +1,18 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "metroprague-api",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-24",
+  // The apps use this address, so the backend can move hosts without an app update.
+  "routes": [{ "pattern": "metroprague-api.pukan.dev", "custom_domain": true }],
+  "workers_dev": true,
+  "preview_urls": false,
+  // Serves cached responses without running the Worker; TTLs come from its Cache-Control header.
+  "cache": { "enabled": true },
+  // Per client IP and Cloudflare location. One full app reload makes about 90 requests.
+  "ratelimits": [
+    { "name": "RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 120, "period": 60 } }
+  ],
+  // Set with `npx wrangler secret put GOLEMIO_API_KEY`; never commit the value.
+  "secrets": { "required": ["GOLEMIO_API_KEY"] }
+}

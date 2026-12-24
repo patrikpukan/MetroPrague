@@ -1,6 +1,6 @@
 # Golemio API integration research
 
-Last checked: 2026-10-14. This is a working report; update it as access, live responses, and product choices are verified.
+Last checked: 2026-12-24. This is a working report; update it as access, live responses, and product choices are verified.
 
 ## Current status
 
@@ -25,7 +25,7 @@ Last checked: 2026-10-14. This is a working report; update it as access, live re
 2. **Android:** The key is in the gitignored `android/local.properties` as `GOLEMIO_API_KEY=...`; keep the `sdk.dir` entry too. Never paste the token into chat, an issue, a test fixture, or a commit.
 3. **Android:** From `android/`, run `./gradlew assembleDebug` and install the debug APK. A nonblank local key selects the saved Golemio station/departure repositories in debug. Opening the app downloads the dataset when it is missing or at least five minutes old, and the app reloads it every five minutes while visible; **Settings → Metro data → Reload data** starts a reload manually. Without it, debug uses mock departures. Release always uses mocks and its generated `golemio_api_key_base64` string resource is empty. A debug APK **does** contain the key and must not be distributed.
 4. **iOS:** Copy `ios/Config/Secrets.example.xcconfig` to the gitignored `ios/Config/Secrets.xcconfig` and set `GOLEMIO_API_KEY` there. Only Debug builds include it; Release builds and unit-test runs always use mock departures. With a key, opening the app downloads the dataset when it is missing or at least five minutes old, and the app reloads it every five minutes while its scene is not in the background; **Settings → Metro data → Reload data** starts a reload manually. A Debug build **does** contain the key and must not be distributed.
-5. The owner still needs to review the [portal terms](https://api.golemio.cz/api-keys/terms-and-conditions). That page requires JavaScript, so this report does **not** claim a verified redistribution or attribution rule. Confirm applicable terms and attribution before publication.
+5. The [portal terms](https://api.golemio.cz/api-keys/terms-and-conditions) (Czech, effective 2019-08-19, read 2026-12-24) allow downloading, copying, distributing, and adapting the datasets and applications derived from them, commercially or not. They prohibit deliberately overloading the account, with "the same calls from many devices" and repeated identical calls as examples, so public builds should use the caching proxy. The service comes without any availability guarantee and may change without notice. The terms do not mention proxies, caching, or attribution; the owner can confirm those with golemio@operatorict.cz. This is a reading of the terms, not legal advice.
 
 No paid plan, organization approval, or extra account was found in the public registration instructions. If the portal asks for any additional step, record it here.
 
@@ -67,7 +67,7 @@ This stores the metadata and current departure data needed by the metro app. It 
 | Small proxy calls Golemio | Keeps upstream key off devices; can cache common boards, apply limits, and rotate the key centrally. | Hosting, monitoring, and abuse protection become our responsibility. Prefer if public usage grows or provider terms require key confidentiality. A public proxy endpoint still needs protection from abusive callers. |
 | [PID GTFS Static feed](https://pid.cz/en/opendata/) for scheduled times | Public daily timetable download avoids an app-held Golemio key for **scheduled** service. PID documents metro station structure and a roughly 14-day timetable horizon. | Does not by itself provide live prediction, cancellation, or delay. It could be an offline schedule layer alongside Golemio, not a drop-in replacement for the departure board. |
 
-**Current choice:** use direct Golemio calls only in local debug builds, then decide on a proxy before distributing the app. Do not commit or distribute the token. The repository interface allows transport to change later.
+**Current choice (2026-12-24):** public builds use the Cloudflare Worker in `backend/`, deployed at `https://metroprague-api.pukan.dev`. It serves `/v1/<Golemio path>` for the endpoints the apps use and keeps the token as a Worker secret. The apps still call Golemio directly until each platform switches in its own PR. Do not commit or distribute the token.
 
 ## Free or no-additional-cost proxy hosting (checked 2026-09-27)
 
@@ -80,6 +80,8 @@ Cloudflare's limit is **not** extra Golemio capacity: the upstream key still has
 **No additional hosting bill option:** if the owner's previously used Hostinger web hosting is still active and supports PHP, a small PHP endpoint could make the HTTPS request using cURL. Hostinger documents PHP hosting and [cURL connectivity](https://www.hostinger.com/support/which-web-standards-and-connectivity-features-are-supported-at-hostinger/). This reuses an existing subscription but is not a truly free independent service; its plan limits, secret placement, caching, and site reliability need verification before choosing it. Do not replace an existing site or publish a token under `public_html`.
 
 **Recommendation for this project:** keep direct Golemio calls for local integration work. If the owner wants a proxy for public distribution without a new monthly bill, start with a single Cloudflare Worker and a small allowlisted endpoint, then measure Worker and Golemio requests. Reusing an already-paid Hostinger plan is a fallback if its PHP setup is convenient. Neither option has been deployed or tested with the owner's accounts yet.
+
+**Outcome (2026-12-24):** the Worker was chosen and deployed. Live board and catalogue requests returned HTTP 200, and repeated requests were served from Cloudflare's cache (`cf-cache-status: HIT`). The rate limiter was not triggered against production. See `backend/README.md`.
 
 ## Initial key verification before the full catalogue change (2026-10-14)
 
@@ -116,8 +118,8 @@ The combined implementation retains Claude's initial-catalogue fallback, applica
 ## Open questions / validation log
 
 - How should future physical metro extensions update the bundled topology and six bootstrap platform IDs?
-- Does the portal impose additional terms, key scopes, or a different limit on the owner's new key? Owner will check.
-- Which proxy contract and hosting choice should replace the direct debug transport before public distribution?
+- Portal terms were reviewed on 2026-12-24 (see Local development setup). Open: which attribution wording Golemio expects, and whether the owner's key has a non-default limit.
+- Resolved 2026-12-24: the Cloudflare Worker in `backend/` replaces the direct transport before public distribution.
 - Manual reload, offline reopening, and retained data after failure are verified. Future public-release refresh policy and larger-scale request volume still need a product decision.
 
 ## Sources
