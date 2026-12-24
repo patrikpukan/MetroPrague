@@ -133,7 +133,7 @@ class GolemioMetroDataRepositoryTest {
             },
             GolemioDepartureBoardParser(),
             clock,
-            LiveDeparturesConfig("test-key", isDebuggable = true),
+            LiveDeparturesConfig(useLiveDepartures = true),
             backgroundScope,
         )
 
@@ -150,6 +150,6 @@ class GolemioMetroDataRepositoryTest {
         scope: CoroutineScope = backgroundScope,
     ) = GolemioMetroDataRepository(
         store, GolemioCatalogueLoader(MetroTestData.service), service, GolemioDepartureBoardParser(), clock,
-        LiveDeparturesConfig(if (enabled) "test-key" else "", isDebuggable = true), scope,
+        LiveDeparturesConfig(useLiveDepartures = enabled), scope,
     )
 }

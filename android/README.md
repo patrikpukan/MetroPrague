@@ -58,8 +58,8 @@ The Android application namespace and application ID are `dev.pukan.metroprague`
 - An API 36 emulator or physical device for instrumentation tests
 
 Open the `android/` directory in Android Studio. Allow Gradle to sync, then run the `app`
-configuration on an API 36 device or emulator. Store local SDK settings and the development
-`GOLEMIO_API_KEY` in the gitignored `android/local.properties` file.
+configuration on an API 36 device or emulator. Store local SDK settings in
+the gitignored `android/local.properties` file. No API key is needed.
 
 ## Command-Line Tasks
 
@@ -101,15 +101,11 @@ introducing deprecated APIs or new lint warnings.
 
 ## Data and Privacy
 
-Golemio is the timetable and real-time data provider. Debug builds use the direct Golemio integration
-when `GOLEMIO_API_KEY` is set in the gitignored `android/local.properties`; otherwise they use mock
-data. Release builds still use mocks. In development, open **Settings → Metro data → Reload data** to
-download the full A/B/C catalogue and current departure snapshots. Home and Search read the saved
-dataset from the device and make no API requests. Before the first reload, they list stations from
-the built-in network topology and prompt you to reload for departures. Reloading is manual and
-continues if you leave Settings; departure snapshots older than five minutes prompt you to reload. A
-failed or cancelled reload preserves the previous dataset and your favorites. API findings and
-implementation status are tracked in
-[the Golemio API reference](../docs/api/golemio.md). Never commit API
-keys or other secrets. For release, direct API access and a server proxy are both
-under consideration; a compiled app key is recoverable from an APK.
+Golemio is the timetable and real-time data provider. All builds, including release, load it through
+the caching proxy in [`../backend/`](../backend/README.md), which holds the API key; the app contains
+no key. The app downloads the full A/B/C catalogue and departure snapshots when it opens with missing
+or old data and every five minutes while visible. **Settings → Metro data → Reload data** starts a
+reload manually. A failed or cancelled reload preserves the previous dataset and your favorites.
+Instrumentation tests use mock data. The full rules are in
+[the metro data sync spec](../docs/product/features/metro-data-sync.md), and API findings are in
+[the Golemio API reference](../docs/api/golemio.md).

@@ -11,6 +11,12 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
+/**
+ * The Cloudflare Worker in `backend/`. It accepts the same paths as Golemio, adds the API key, and
+ * caches responses, so the app never holds a key.
+ */
+internal const val GOLEMIO_PROXY_URL = "https://metroprague-api.pukan.dev/v1"
+
 internal fun interface GolemioBoardService {
     suspend fun getDepartures(stopIds: List<String>): String
 }
@@ -21,8 +27,8 @@ internal class HttpGolemioBoardService(
     override suspend fun getDepartures(stopIds: List<String>): String = client.get(boardUrl(stopIds))
 }
 
-/** One paced transport shared by metadata and board requests. Never logs credentials. */
-internal class GolemioHttpClient(private val apiKey: String) {
+/** One paced transport shared by metadata and board requests. */
+internal class GolemioHttpClient {
     private val mutex = Mutex()
     private var nextRequestAtNanos = 0L
 
@@ -45,7 +51,6 @@ internal class GolemioHttpClient(private val apiKey: String) {
             connection.connectTimeout = 10_000
             connection.readTimeout = 10_000
             connection.setRequestProperty("Accept", "application/json")
-            connection.setRequestProperty("X-Access-Token", apiKey)
             val status = connection.responseCode
             if (status !in 200..299) {
                 if (status == 429) {
@@ -71,7 +76,7 @@ internal fun boardUrl(stopIds: List<String>): String {
     val idsQuery = stopIds.joinToString("&") { stopId ->
         "ids%5B%5D=${URLEncoder.encode(stopId, StandardCharsets.UTF_8.toString())}"
     }
-    return "https://api.golemio.cz/v2/pid/departureboards" +
+    return "$GOLEMIO_PROXY_URL/v2/pid/departureboards" +
         "?$idsQuery&minutesAfter=60&limit=30&mode=departures&order=real"
 }
 
