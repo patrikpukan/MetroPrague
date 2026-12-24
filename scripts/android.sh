@@ -8,6 +8,7 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd -- "${SCRIPT_DIR}/.." && pwd)"
 ANDROID_DIR="${REPO_ROOT}/android"
 APP_ID="dev.pukan.metroprague"
+KEYSTORE_PROPERTIES="${ANDROID_DIR}/keystore.properties"
 
 resolve_android_home() {
     if [[ -n "${ANDROID_HOME:-}" && -d "${ANDROID_HOME}" ]]; then
@@ -52,6 +53,66 @@ require_adb() {
     fi
 }
 
+# Creates the key that signs uploads to Google Play, outside the repository, and the gitignored
+# file that tells Gradle where it is. Never replaces an existing key.
+create_upload_key() {
+    local key_file="${HOME}/.android/metroprague-upload.jks" key_alias="upload" password repeated
+    if [[ -e "${key_file}" || -e "${KEYSTORE_PROPERTIES}" ]]; then
+        echo "An upload key is already set up (${key_file} or ${KEYSTORE_PROPERTIES} exists)." >&2
+        exit 1
+    fi
+    if ! command -v keytool >/dev/null 2>&1; then
+        echo "keytool not found. Install a JDK or add its bin directory to PATH." >&2
+        exit 1
+    fi
+    read -r -s -p "New upload key password (at least 12 characters): " password
+    echo
+    read -r -s -p "Repeat the password: " repeated
+    echo
+    if [[ "${password}" != "${repeated}" ]]; then
+        echo "The passwords do not match." >&2
+        exit 1
+    fi
+    if [[ ! "${password}" =~ ^[[:graph:]]{12,}$ ]]; then
+        echo "Use at least 12 characters, without spaces." >&2
+        exit 1
+    fi
+
+    umask 077
+    mkdir -p "$(dirname -- "${key_file}")"
+    # Passed through the environment, so the password does not show up in the process list.
+    UPLOAD_KEY_PASSWORD="${password}" keytool -genkeypair -storetype PKCS12 \
+        -keystore "${key_file}" -alias "${key_alias}" -keyalg RSA -keysize 4096 -validity 10000 \
+        -dname "CN=MetroPrague" -storepass:env UPLOAD_KEY_PASSWORD
+    # A backslash is an escape character in properties files.
+    {
+        printf 'storeFile=%s\n' "${key_file}"
+        printf 'storePassword=%s\n' "${password//\\/\\\\}"
+        printf 'keyAlias=%s\n' "${key_alias}"
+        printf 'keyPassword=%s\n' "${password//\\/\\\\}"
+    } > "${KEYSTORE_PROPERTIES}"
+    echo "Created ${key_file}"
+    echo "Created ${KEYSTORE_PROPERTIES}"
+    echo "Back up the key file and its password somewhere safe, such as a password manager."
+}
+
+build_signed_bundle() {
+    local bundle="${ANDROID_DIR}/app/build/outputs/bundle/release/app-release.aab" verification
+    if [[ ! -f "${KEYSTORE_PROPERTIES}" ]]; then
+        echo "No upload key. Run scripts/android.sh create-upload-key first." >&2
+        exit 1
+    fi
+    configure_sdk_env
+    "${ANDROID_DIR}/gradlew" -p "${ANDROID_DIR}" bundleRelease "$@"
+    # jarsigner succeeds for unsigned files too, so check what it says.
+    verification="$(LC_ALL=C jarsigner -J-Duser.language=en -verify "${bundle}")"
+    if [[ "${verification}" != *"jar verified."* ]]; then
+        echo "The bundle is not signed: ${bundle}" >&2
+        exit 1
+    fi
+    echo "Signed bundle: ${bundle}"
+}
+
 usage() {
     cat <<'EOF'
 Usage: scripts/android.sh <command> [args...]
@@ -61,6 +122,9 @@ Commands:
   test           Run JVM unit tests
   android-test   Run instrumentation tests on a connected/emulated device
   install        Build and install the debug APK (installDebug)
+  create-upload-key
+                 Create the Google Play upload key (once; asks for a password)
+  bundle         Build the signed release bundle for Google Play
   clean          Remove Gradle build outputs
   logs           Stream logcat for dev.pukan.metroprague (pass extra adb logcat flags)
   adb [args...]  Run adb with the resolved Android SDK platform-tools on PATH
@@ -93,6 +157,12 @@ case "${cmd}" in
     install)
         configure_sdk_env
         exec "${ANDROID_DIR}/gradlew" -p "${ANDROID_DIR}" installDebug "$@"
+        ;;
+    create-upload-key)
+        create_upload_key
+        ;;
+    bundle)
+        build_signed_bundle "$@"
         ;;
     clean)
         configure_sdk_env
