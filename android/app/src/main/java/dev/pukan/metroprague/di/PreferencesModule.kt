@@ -1,5 +1,6 @@
 package dev.pukan.metroprague.di
 
+import android.app.LocaleManager
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -10,7 +11,9 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import dev.pukan.metroprague.data.preferences.AppLanguageRepository
 import dev.pukan.metroprague.data.preferences.DataStoreUserPreferencesRepository
+import dev.pukan.metroprague.data.preferences.LocaleManagerAppLanguageRepository
 import dev.pukan.metroprague.data.preferences.UserPreferencesRepository
 import javax.inject.Singleton
 
@@ -28,6 +31,12 @@ abstract class PreferencesModule {
         impl: DataStoreUserPreferencesRepository,
     ): UserPreferencesRepository
 
+    @Binds
+    @Singleton
+    abstract fun bindAppLanguageRepository(
+        impl: LocaleManagerAppLanguageRepository,
+    ): AppLanguageRepository
+
     companion object {
         @Provides
         @Singleton
@@ -35,5 +44,10 @@ abstract class PreferencesModule {
         fun provideDataStore(
             @ApplicationContext context: Context,
         ): DataStore<Preferences> = context.userPreferencesDataStore
+
+        @Provides
+        fun provideLocaleManager(
+            @ApplicationContext context: Context,
+        ): LocaleManager = context.getSystemService(LocaleManager::class.java)
     }
 }

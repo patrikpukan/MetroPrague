@@ -1,0 +1,99 @@
+<resources>
+    <!-- Bottom navigation -->
+    <string name="navigation_home">Start</string>
+    <string name="navigation_search">Suche</string>
+    <string name="navigation_settings">Einstellungen</string>
+
+    <!-- Departures -->
+    <string name="departure_no_service">Keine Abfahrten</string>
+    <string name="departure_unavailable">Live-Abfahrten nicht verfügbar</string>
+    <string name="departure_stale">In den Einstellungen aktualisieren</string>
+    <string name="departure_cancelled">Fällt aus</string>
+    <string name="departure_at_station">Am Bahnsteig</string>
+    <string name="departure_now">Jetzt</string>
+    <string name="departure_in_minutes">%1$d min</string>
+    <string name="direction_toward">Richtung %1$s</string>
+    <string name="line_label">Linie %1$s</string>
+
+    <!-- Direction picker -->
+    <string name="direction_picker_title">Richtung wählen</string>
+    <string name="direction_picker_close">Schließen</string>
+    <string name="favorite_add">Zu Favoriten hinzufügen</string>
+    <string name="favorite_remove">Aus Favoriten entfernen</string>
+    <string name="navigate_back">Zurück</string>
+
+    <!-- Home -->
+    <string name="home_title">Favoriten</string>
+    <string name="home_empty_title">Noch keine Favoriten</string>
+    <string name="home_empty_body">Suchen Sie eine Station und wählen Sie eine Richtung, um sie hier hinzuzufügen.</string>
+    <string name="home_empty_action">Stationen suchen</string>
+    <string name="home_following_departure">Danach: %1$s</string>
+    <string name="favorite_swipe_remove">Entfernen</string>
+    <string name="favorite_removed_message">Entfernt: %1$s</string>
+    <string name="favorite_removed_undo">Rückgängig</string>
+
+    <!-- Settings screen -->
+    <string name="settings_title">Einstellungen</string>
+    <string name="settings_metro_data">Metro-Daten</string>
+    <string name="settings_data_description">Stationen und Abfahrten werden auf diesem Gerät gespeichert und bei geöffneter App alle 5\u00A0Minuten automatisch aktualisiert. Gespeicherte Abfahrten verfallen nach 5\u00A0Minuten.</string>
+    <string name="settings_data_not_loaded">Noch keine Metro-Daten gespeichert. Aktualisieren Sie die Daten, um Stationen und Abfahrten zu laden.</string>
+    <plurals name="settings_data_station_count">
+        <item quantity="one">%1$d Station</item>
+        <item quantity="other">%1$d Stationen</item>
+    </plurals>
+    <plurals name="settings_data_departure_count">
+        <item quantity="one">%1$,d gespeicherte Abfahrt</item>
+        <item quantity="other">%1$,d gespeicherte Abfahrten</item>
+    </plurals>
+    <string name="settings_data_last_reload">Letzte Aktualisierung: %1$s</string>
+    <string name="settings_data_loading_catalogue">Linien, Stationen und Bahnsteige werden geladen…</string>
+    <plurals name="settings_data_loading_boards">
+        <item quantity="one">Abfahrten werden geladen: %1$d von %2$d Station…</item>
+        <item quantity="other">Abfahrten werden geladen: %1$d von %2$d Stationen…</item>
+    </plurals>
+    <string name="settings_data_reload">Daten aktualisieren</string>
+    <string name="settings_data_reload_unavailable">In diesem Build können die Daten nicht aktualisiert werden.</string>
+    <string name="settings_data_auth_error">Der Metro-Datendienst ist nicht verfügbar. Die zuvor gespeicherten Daten wurden beibehalten.</string>
+    <string name="settings_data_rate_error">Das Anfragelimit von Golemio wurde erreicht. Warten Sie, bevor Sie es erneut versuchen. Die zuvor gespeicherten Daten wurden beibehalten.</string>
+    <string name="settings_data_reload_error">Die Metro-Daten konnten nicht aktualisiert werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut. Die zuvor gespeicherten Daten wurden beibehalten.</string>
+
+    <!-- Settings section headers -->
+    <string name="settings_section_appearance">Darstellung</string>
+    <string name="settings_section_language">Sprache</string>
+    <string name="settings_section_about">Über die App</string>
+
+    <!-- Settings row labels -->
+    <string name="settings_theme_label">Design</string>
+    <string name="settings_language_label">Sprache</string>
+    <string name="settings_changelog_label">Änderungsprotokoll</string>
+    <string name="settings_version_label">App-Version</string>
+
+    <!-- Theme options -->
+    <string name="settings_theme_system">Systemstandard</string>
+    <string name="settings_theme_light">Hell</string>
+    <string name="settings_theme_dark">Dunkel</string>
+
+    <!-- Language options -->
+    <string name="settings_language_system">Systemstandard</string>
+
+    <!-- Dialog titles -->
+    <string name="settings_theme_dialog_title">Design</string>
+    <string name="settings_language_dialog_title">Sprache</string>
+    <string name="settings_changelog_dialog_title">Änderungsprotokoll</string>
+
+    <!-- Dialog action buttons -->
+    <string name="settings_dialog_dismiss">Abbrechen</string>
+    <string name="settings_dialog_close">Schließen</string>
+
+    <!-- Changelog version heading -->
+    <string name="settings_changelog_version_heading">Version %1$s</string>
+
+    <!-- Changelog notes for version 1.0.0 -->
+    <string name="settings_changelog_1_0_note_1">Erste Veröffentlichung.</string>
+    <string name="settings_changelog_1_0_note_2">Suche nach Linien und Stationen der Prager Metro.</string>
+    <string name="settings_changelog_1_0_note_3">Einstellungen für Design und Sprache.</string>
+    <string name="search_placeholder">Stationen suchen…</string>
+    <string name="search_clear">Suche löschen</string>
+    <string name="search_filter_all">Alle</string>
+    <string name="search_filter_line">Linie %1$s</string>
+</resources>

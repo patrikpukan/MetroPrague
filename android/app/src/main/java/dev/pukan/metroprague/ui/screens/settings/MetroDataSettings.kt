@@ -1,5 +1,6 @@
 package dev.pukan.metroprague.ui.screens.settings
 
+import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,6 +17,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -26,8 +29,6 @@ import dev.pukan.metroprague.R
 import dev.pukan.metroprague.domain.repository.MetroDataStatus
 import dev.pukan.metroprague.domain.repository.MetroReloadError
 import dev.pukan.metroprague.ui.theme.MetroPragueTheme
-import java.text.DateFormat
-import java.util.Date
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -46,18 +47,40 @@ internal fun MetroDataSettings(
             if (status.reloadedAtMillis == null) {
                 Text(stringResource(R.string.settings_data_not_loaded))
             } else {
-                Text(stringResource(R.string.settings_data_counts, status.stationCount, status.departureCount))
+                Text(stringResource(
+                    R.string.settings_data_counts,
+                    pluralStringResource(
+                        R.plurals.settings_data_station_count,
+                        status.stationCount,
+                        status.stationCount,
+                    ),
+                    pluralStringResource(
+                        R.plurals.settings_data_departure_count,
+                        status.departureCount,
+                        status.departureCount,
+                    ),
+                ))
                 Text(stringResource(
                     R.string.settings_data_last_reload,
-                    DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
-                        .format(Date(status.reloadedAtMillis)),
+                    // Follows the app language and the device's 12/24-hour setting.
+                    DateUtils.formatDateTime(
+                        LocalContext.current,
+                        status.reloadedAtMillis,
+                        DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR or
+                            DateUtils.FORMAT_ABBREV_MONTH or DateUtils.FORMAT_SHOW_TIME,
+                    ),
                 ))
             }
             if (status.isReloading) {
                 val message = if (status.totalStations == 0) {
                     stringResource(R.string.settings_data_loading_catalogue)
                 } else {
-                    stringResource(R.string.settings_data_loading_boards, status.completedStations, status.totalStations)
+                    pluralStringResource(
+                        R.plurals.settings_data_loading_boards,
+                        status.totalStations,
+                        status.completedStations,
+                        status.totalStations,
+                    )
                 }
                 Text(message, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                 if (status.totalStations == 0) {

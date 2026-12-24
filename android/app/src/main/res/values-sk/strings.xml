@@ -1,0 +1,105 @@
+<resources>
+    <!-- Bottom navigation -->
+    <string name="navigation_home">Domov</string>
+    <string name="navigation_search">Hľadať</string>
+    <string name="navigation_settings">Nastavenia</string>
+
+    <!-- Departures -->
+    <string name="departure_no_service">Žiadne odchody</string>
+    <string name="departure_unavailable">Aktuálne odchody nie sú k dispozícii</string>
+    <string name="departure_stale">Aktualizujte odchody v Nastaveniach</string>
+    <string name="departure_cancelled">Zrušené</string>
+    <string name="departure_at_station">V stanici</string>
+    <string name="departure_now">Teraz</string>
+    <string name="departure_in_minutes">%1$d min</string>
+    <string name="direction_toward">Smer %1$s</string>
+    <string name="line_label">Linka %1$s</string>
+
+    <!-- Direction picker -->
+    <string name="direction_picker_title">Vyberte smer</string>
+    <string name="direction_picker_close">Zavrieť</string>
+    <string name="favorite_add">Pridať do obľúbených</string>
+    <string name="favorite_remove">Odstrániť z obľúbených</string>
+    <string name="navigate_back">Späť</string>
+
+    <!-- Home -->
+    <string name="home_title">Obľúbené</string>
+    <string name="home_empty_title">Zatiaľ žiadne obľúbené</string>
+    <string name="home_empty_body">Vyhľadajte stanicu, vyberte smer a pridajte si ho sem.</string>
+    <string name="home_empty_action">Hľadať stanice</string>
+    <string name="home_following_departure">Ďalší: %1$s</string>
+    <string name="favorite_swipe_remove">Odstrániť</string>
+    <string name="favorite_removed_message">Odstránené: %1$s</string>
+    <string name="favorite_removed_undo">Vrátiť späť</string>
+
+    <!-- Settings screen -->
+    <string name="settings_title">Nastavenia</string>
+    <string name="settings_metro_data">Údaje o metre</string>
+    <string name="settings_data_description">Stanice a odchody sa ukladajú v tomto zariadení a pri otvorenej aplikácii sa automaticky aktualizujú každých 5\u00A0minút. Platnosť uložených odchodov vyprší po 5\u00A0minútach.</string>
+    <string name="settings_data_not_loaded">Zatiaľ nie sú uložené žiadne údaje o metre. Aktualizáciou načítate stanice a odchody.</string>
+    <plurals name="settings_data_station_count">
+        <item quantity="one">%1$d stanica</item>
+        <item quantity="few">%1$d stanice</item>
+        <item quantity="many">%1$d stanice</item>
+        <item quantity="other">%1$d staníc</item>
+    </plurals>
+    <plurals name="settings_data_departure_count">
+        <item quantity="one">%1$,d uložený odchod</item>
+        <item quantity="few">%1$,d uložené odchody</item>
+        <item quantity="many">%1$,d uloženého odchodu</item>
+        <item quantity="other">%1$,d uložených odchodov</item>
+    </plurals>
+    <string name="settings_data_last_reload">Posledná aktualizácia: %1$s</string>
+    <string name="settings_data_loading_catalogue">Načítavanie liniek, staníc a nástupíšť…</string>
+    <plurals name="settings_data_loading_boards">
+        <item quantity="one">Načítavanie odchodov: %1$d z %2$d stanice…</item>
+        <item quantity="few">Načítavanie odchodov: %1$d z %2$d staníc…</item>
+        <item quantity="many">Načítavanie odchodov: %1$d z %2$d stanice…</item>
+        <item quantity="other">Načítavanie odchodov: %1$d z %2$d staníc…</item>
+    </plurals>
+    <string name="settings_data_reload">Aktualizovať údaje</string>
+    <string name="settings_data_reload_unavailable">V tomto zostavení nie je možné údaje aktualizovať.</string>
+    <string name="settings_data_auth_error">Služba s údajmi o metre nie je dostupná. Predtým uložené údaje zostali zachované.</string>
+    <string name="settings_data_rate_error">Bol dosiahnutý limit požiadaviek služby Golemio. Skôr než to skúsite znova, chvíľu počkajte. Predtým uložené údaje zostali zachované.</string>
+    <string name="settings_data_reload_error">Údaje o metre sa nepodarilo aktualizovať. Skontrolujte pripojenie a skúste to znova. Predtým uložené údaje zostali zachované.</string>
+
+    <!-- Settings section headers -->
+    <string name="settings_section_appearance">Vzhľad</string>
+    <string name="settings_section_language">Jazyk</string>
+    <string name="settings_section_about">O aplikácii</string>
+
+    <!-- Settings row labels -->
+    <string name="settings_theme_label">Motív</string>
+    <string name="settings_language_label">Jazyk</string>
+    <string name="settings_changelog_label">Zoznam zmien</string>
+    <string name="settings_version_label">Verzia aplikácie</string>
+
+    <!-- Theme options -->
+    <string name="settings_theme_system">Podľa systému</string>
+    <string name="settings_theme_light">Svetlý</string>
+    <string name="settings_theme_dark">Tmavý</string>
+
+    <!-- Language options -->
+    <string name="settings_language_system">Podľa systému</string>
+
+    <!-- Dialog titles -->
+    <string name="settings_theme_dialog_title">Motív</string>
+    <string name="settings_language_dialog_title">Jazyk</string>
+    <string name="settings_changelog_dialog_title">Zoznam zmien</string>
+
+    <!-- Dialog action buttons -->
+    <string name="settings_dialog_dismiss">Zrušiť</string>
+    <string name="settings_dialog_close">Zavrieť</string>
+
+    <!-- Changelog version heading -->
+    <string name="settings_changelog_version_heading">Verzia %1$s</string>
+
+    <!-- Changelog notes for version 1.0.0 -->
+    <string name="settings_changelog_1_0_note_1">Prvé vydanie.</string>
+    <string name="settings_changelog_1_0_note_2">Vyhľadávanie liniek a staníc pražského metra.</string>
+    <string name="settings_changelog_1_0_note_3">Nastavenie motívu a jazyka.</string>
+    <string name="search_placeholder">Hľadať stanice…</string>
+    <string name="search_clear">Vymazať hľadanie</string>
+    <string name="search_filter_all">Všetky</string>
+    <string name="search_filter_line">Linka %1$s</string>
+</resources>
