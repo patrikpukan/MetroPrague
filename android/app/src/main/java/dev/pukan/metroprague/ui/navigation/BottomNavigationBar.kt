@@ -1,8 +1,8 @@
 package dev.pukan.metroprague.ui.navigation
 
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.ShortNavigationBar
+import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -15,7 +15,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 
 @Composable
 fun BottomNavigationBar(navController: NavController) {
-    NavigationBar {
+    ShortNavigationBar {
         val navBackStackEntry by navController.currentBackStackEntryAsState()
         val currentDestination = navBackStackEntry?.destination
 
@@ -25,8 +25,8 @@ fun BottomNavigationBar(navController: NavController) {
             } == true
             
             val title = stringResource(item.title)
-            NavigationBarItem(
-                icon = { Icon(item.icon, contentDescription = title) },
+            ShortNavigationBarItem(
+                icon = { Icon(item.icon, contentDescription = null) },
                 label = { Text(title) },
                 selected = isSelected,
                 onClick = { navController.navigateToTopLevel(item.route) }
