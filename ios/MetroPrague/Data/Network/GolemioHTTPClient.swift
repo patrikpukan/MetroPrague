@@ -28,14 +28,12 @@ extension URLSession: HTTPTransport {
 /// Requests run one at a time. After each response, the next request starts no sooner than
 /// 600 ms later. On HTTP 429, a numeric `Retry-After` (clamped to 1…3600 s, otherwise 8 s)
 /// pushes the next start further out; a call that would have to wait longer than the normal
-/// 600 ms throws `GolemioError.http(429)` at once instead of stalling. Never logs the key or
-/// URLs.
+/// 600 ms throws `GolemioError.http(429)` at once instead of stalling.
 actor GolemioHTTPClient {
     static let pacing: Duration = .milliseconds(600)
     static let defaultRetryAfter = 8
     static let retryAfterRange = 1...3600
 
-    private let apiKey: String
     private let transport: any HTTPTransport
     private let now: @Sendable () -> ContinuousClock.Instant
     private let sleep: @Sendable (Duration) async throws -> Void
@@ -44,14 +42,12 @@ actor GolemioHTTPClient {
     private var lastRequest: Task<Void, Never>?
 
     init(
-        apiKey: String,
         transport: any HTTPTransport = URLSession.shared,
         now: @escaping @Sendable () -> ContinuousClock.Instant = { .now },
         sleep: @escaping @Sendable (Duration) async throws -> Void = {
             try await Task.sleep(for: $0)
         }
     ) {
-        self.apiKey = apiKey
         self.transport = transport
         self.now = now
         self.sleep = sleep
@@ -87,8 +83,10 @@ actor GolemioHTTPClient {
             nextRequestAt = max(nextRequestAt ?? paced, paced)
         }
 
-        var request = URLRequest(url: url, timeoutInterval: 10)
-        request.setValue(apiKey, forHTTPHeaderField: "X-Access-Token")
+        // The proxy marks responses as cacheable for its own shared cache. `URLSession` would also
+        // store them, and a reload could then show departures already saved on the device.
+        var request = URLRequest(
+            url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
 
         let data: Data

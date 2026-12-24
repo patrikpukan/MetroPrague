@@ -11,10 +11,9 @@ The native SwiftUI app. Feature behavior is specified in
 
 ## First-Time Setup
 
-1. Copy `Config/Secrets.example.xcconfig` to `Config/Secrets.xcconfig` (gitignored).
-2. Set `GOLEMIO_API_KEY` to your Golemio key. See [`../docs/api/golemio.md`](../docs/api/golemio.md)
-   for how to get one. The app builds without a key.
-3. Optional: set `DEVELOPMENT_TEAM` to run on a physical device.
+None for the simulator; no API key is needed. To run on a physical device, copy
+`Config/Secrets.example.xcconfig` to `Config/Secrets.xcconfig` (gitignored) and set
+`DEVELOPMENT_TEAM`.
 
 ## Run
 
@@ -29,7 +28,8 @@ xcodebuild test  -project MetroPrague.xcodeproj -scheme MetroPrague -destination
 xcrun swift-format lint --strict --recursive MetroPrague MetroPragueTests
 ```
 
-## Security
+## Data
 
-Debug builds contain the Golemio key from `Config/Secrets.xcconfig`, and anyone with the app can
-recover it. Do not distribute Debug builds. Release builds never contain the key.
+All builds, including Release, load live data through the caching proxy in
+[`../backend/`](../backend/README.md), which holds the Golemio key. The app contains no key. Unit-test
+launches use mock data.

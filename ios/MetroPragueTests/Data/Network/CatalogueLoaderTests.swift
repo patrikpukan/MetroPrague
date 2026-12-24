@@ -26,7 +26,7 @@ struct CatalogueLoaderTests {
             ])
         // One detail request per pattern (two directions on three lines).
         #expect(
-            transport.requests.filter { $0.url!.path().hasPrefix("/v2/gtfs/trips/") }.count == 6)
+            transport.requests.filter { $0.url!.path().hasPrefix("/v1/v2/gtfs/trips/") }.count == 6)
     }
 
     @Test("Learned platforms carry their direction; a line's last stop is arrival-only")
@@ -149,7 +149,7 @@ struct CatalogueLoaderTests {
             MetroTestData.patterns.map { $0.filter { $0.key != "stop_times" } })
         let paged = FakeTransport { request in
             let query = request.url!.query() ?? ""
-            if request.url!.path() == "/v2/gtfs/trips", query.contains("stopId=U1072Z101P") {
+            if request.url!.path() == "/v1/v2/gtfs/trips", query.contains("stopId=U1072Z101P") {
                 if query.contains("offset=0") { return FakeTransport.Reply(body: fullPage) }
                 if query.contains("offset=1000") { return FakeTransport.Reply(body: patternPage) }
             }
@@ -163,7 +163,7 @@ struct CatalogueLoaderTests {
             })
 
         let endless = FakeTransport { request in
-            if request.url!.path() == "/v2/gtfs/trips" {
+            if request.url!.path() == "/v1/v2/gtfs/trips" {
                 return FakeTransport.Reply(body: fullPage)
             }
             return FakeTransport.Reply(body: try await base.data(for: request).0)

@@ -1,9 +1,13 @@
 import Foundation
 
-/// Golemio request URLs. Query values are form-encoded like Android's `URLEncoder`, and array
+/// Golemio request URLs, sent through the Cloudflare Worker in `backend/`. It accepts the same
+/// paths, adds the API key, and caches responses, so the app never holds a key. It rejects any
+/// other query, so change `backend/src/index.js` first when changing a URL here.
+///
+/// Query values are form-encoded like Android's `URLEncoder`, and array
 /// parameters are sent as `ids%5B%5D=…` and `names%5B%5D=…`.
 nonisolated enum GolemioEndpoints {
-    static let base = "https://api.golemio.cz"
+    static let base = "https://metroprague-api.pukan.dev/v1"
 
     /// The departures of the next 60 minutes from `stopIDs`, up to 30, in real-time order.
     static func departureBoard(stopIDs: [String]) -> URL {

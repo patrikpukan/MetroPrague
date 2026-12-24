@@ -36,7 +36,7 @@ extension MetroDataStatus {
     var errorMessage: LocalizedStringResource? {
         switch error {
         case nil: nil
-        case .authentication: "Golemio rejected the API key. Previous saved data was kept."
+        case .authentication: "The metro data service is unavailable. Previous saved data was kept."
         case .rateLimited:
             "Golemio’s request limit was reached. Wait before trying again. Previous saved data was kept."
         case .networkOrData:

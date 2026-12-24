@@ -8,7 +8,7 @@ This file covers the iOS app in this directory. Repository-wide rules are in `..
 ios/
 ├── MetroPrague.xcodeproj/   # project.xcproj (JSON) + shared scheme
 ├── MetroPrague/             # app target (synchronized folder)
-│   ├── App/                 # @main app, AppConfiguration
+│   ├── App/                 # @main app
 │   ├── Navigation/          # AppTab, RootTabView
 │   ├── Domain/              # pure, nonisolated value types and rules (no I/O)
 │   ├── Data/                # networking, parsing, storage, and app-level stores
@@ -17,7 +17,7 @@ ios/
 │   └── Resources/           # Assets.xcassets, Localizable.xcstrings
 ├── MetroPragueTests/        # Swift Testing target (synchronized folder)
 │   └── Support/             # test helpers such as Fixtures
-├── Config/                  # xcconfig files and the partial Info.plist (no target membership)
+├── Config/                  # xcconfig files (no target membership)
 └── scripts/                 # build helpers
 ```
 
@@ -81,10 +81,9 @@ xcrun swift-format lint --strict --recursive MetroPrague MetroPragueTests
 - `Config/Debug.xcconfig` and `Config/Release.xcconfig` are the app target's base configurations.
   Both include `Config/Shared.xcconfig`.
 - Debug also includes the gitignored `Config/Secrets.xcconfig` when it exists. Create it from
-  `Config/Secrets.example.xcconfig`. Release builds never contain the Golemio key.
-- `Config/Info.plist` maps `GOLEMIO_API_KEY` to the `GolemioAPIKey` key. Read it through
-  `AppConfiguration.main.golemioAPIKey`, which is `nil` when no key was built in.
-- Never print, log, commit, or paste the key.
+  `Config/Secrets.example.xcconfig` to set `DEVELOPMENT_TEAM`.
+- The app holds no API key. Golemio requests go through the proxy in `../backend/`, which accepts
+  only the exact URLs in `GolemioEndpoints`; change and deploy the proxy first when changing one.
 
 ## Swift and Concurrency
 
@@ -99,8 +98,7 @@ xcrun swift-format lint --strict --recursive MetroPrague MetroPragueTests
 ## SwiftUI Conventions
 
 - `@Observable` model classes for screen state, owned with `@State` by the view that creates them.
-  Pass dependencies through initializers and the SwiftUI `Environment`. No singletons except
-  `AppConfiguration.main`.
+  Pass dependencies through initializers and the SwiftUI `Environment`. No singletons.
 - One `NavigationStack` per tab (never `NavigationView`), a `Tab`-based `TabView`, `.searchable`
   for search, and sheets for pickers.
 - System components, SF Symbols, and the system's Liquid Glass. Add custom glass effects only when a
