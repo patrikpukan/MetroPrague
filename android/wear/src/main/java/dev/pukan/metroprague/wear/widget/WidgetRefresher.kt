@@ -7,7 +7,7 @@ import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.pukan.metroprague.di.ApplicationScope
 import dev.pukan.metroprague.domain.repository.DepartureRepository
-import dev.pukan.metroprague.domain.repository.MetroDataRepository
+import dev.pukan.metroprague.wear.data.StationDownloader
 import dev.pukan.metroprague.wear.data.WidgetStationRepository
 import java.time.Clock
 import java.time.Duration
@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Sends new documents to the widget. Nothing here runs on a schedule: a refresh follows a tap, a
@@ -33,7 +34,7 @@ class WidgetRefresher @Inject constructor(
     private val widget: DepartureWidget,
     private val widgetStationRepository: WidgetStationRepository,
     private val departureRepository: DepartureRepository,
-    private val metroDataRepository: MetroDataRepository,
+    private val stationDownloader: StationDownloader,
     private val clock: Clock,
     @param:ApplicationScope private val scope: CoroutineScope,
 ) {
@@ -42,7 +43,10 @@ class WidgetRefresher @Inject constructor(
     // One push at a time, so an older document never replaces a newer one.
     private val pushMutex = Mutex()
 
-    /** The last download per station, so that a redraw, which makes the system ask again, cannot loop. */
+    /**
+     * The last download or redraw per station. The system asks for the widget again after a redraw, and that
+     * request looks like any other. Without this, each expiry would start a download and so the next expiry.
+     */
     private val lastDownloads = mutableMapOf<String, Instant>()
 
     /** Redraws the widget from saved data, and downloads newer data if that is old. */
@@ -54,11 +58,22 @@ class WidgetRefresher @Inject constructor(
         pushNow()
     }
 
-    /** Downloads the widget station's board, then redraws the widget even when that failed. */
+    /**
+     * Downloads the widget station's board, then redraws the widget even when that failed. The job ends in
+     * time for a broadcast receiver; a slower download goes on and redraws the widget when it is done.
+     */
     fun refresh(): Job = scope.launch {
-        widgetStationRepository.choice.first().selected?.let {
-            markDownload(it.station.id)
-            download(it.station.id)
+        val station = widgetStationRepository.choice.first().selected?.station
+        if (station != null) {
+            markDownload(station.id)
+            val download = scope.launch { stationDownloader.download(setOf(station.id)) }
+            if (withTimeoutOrNull(RECEIVER_WAIT_MILLIS) { download.join() } == null) {
+                scope.launch {
+                    download.join()
+                    pushNow()
+                }
+                return@launch
+            }
         }
         pushNow()
     }
@@ -84,7 +99,7 @@ class WidgetRefresher @Inject constructor(
         scope.launch {
             val before = fetchedAt(stationId)
             if (before.isYoungerThan(AUTOMATIC_REFRESH_INTERVAL, Instant.now(clock))) return@launch
-            download(stationId)
+            stationDownloader.download(setOf(stationId))
             if (fetchedAt(stationId) != before) pushNow()
         }
     }
@@ -95,12 +110,6 @@ class WidgetRefresher @Inject constructor(
         if (onlyIfOld && lastDownloads[stationId].isYoungerThan(AUTOMATIC_REFRESH_INTERVAL, now)) return false
         lastDownloads[stationId] = now
         true
-    }
-
-    private suspend fun download(stationId: String) {
-        // The repository skips a refresh while another one runs.
-        metroDataRepository.awaitRefresh()
-        metroDataRepository.refreshStations(setOf(stationId))
     }
 
     private suspend fun fetchedAt(stationId: String): Instant? =
@@ -121,6 +130,7 @@ class WidgetRefresher @Inject constructor(
 
     private companion object {
         const val TAG = "WidgetRefresher"
+        const val RECEIVER_WAIT_MILLIS = 20_000L
         val AUTOMATIC_REFRESH_INTERVAL: Duration = Duration.ofSeconds(60)
     }
 }

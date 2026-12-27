@@ -8,7 +8,8 @@ them, chosen on the watch. The feature belongs to the Android app; iOS has no co
 ## Must match
 
 1. The phone owns the favorites. The watch shows the same list in the same order and never edits it.
-   Unreadable data from the phone keeps the list the watch already has.
+   Unreadable or incomplete data keeps the list the watch already has, and the phone publishes an empty
+   list only after it has read that there are no favorites.
    (`android/app/src/main/java/dev/pukan/metroprague/data/wear/WearFavoritesPublisher.kt`,
    `android/wear/src/main/java/dev/pukan/metroprague/wear/data/FavoritesSync.kt`)
 2. Each favorite shows its line, station, direction, next departure, and, when there is one, the
@@ -26,7 +27,9 @@ them, chosen on the watch. The feature belongs to the Android app; iOS has no co
    (`android/wear/src/main/java/dev/pukan/metroprague/wear/data/WidgetStationRepository.kt`)
 6. The widget counts down and moves on to the next train without the app. It never polls in the
    background: it reloads when the user taps it after it expired and when the system asks for it with
-   data older than a minute. A tap before it expires opens the app.
+   data older than a minute, unless the widget was redrawn or reloaded within the last minute: the system
+   also asks after every redraw, so reloading then would become polling. A tap before it expires opens
+   the app.
    (`android/wear/src/main/java/dev/pukan/metroprague/wear/widget/`)
 7. Without favorites, the app and the widget say to add them on the phone.
 

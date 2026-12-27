@@ -59,6 +59,16 @@ class WidgetStateTest {
         assertEquals(20, departure.shownUntil)
     }
 
+    @Test
+    fun `a redraw does not bring back a train that has left`() {
+        val board = board(fetchedSecondsAgo = 120, -125, 90)
+        val departures = board.departures.mapIndexed { index, it -> it.copy(isAtStop = index == 0) }
+
+        val state = favorite.widgetState(board.copy(departures = departures), now)
+
+        assertEquals(listOf(90), state.departures.map { it.secondsUntil })
+    }
+
     private fun board(fetchedSecondsAgo: Long, vararg departures: Long) = DepartureBoard(
         stationId = "muzeum",
         departures = departures.map { seconds ->

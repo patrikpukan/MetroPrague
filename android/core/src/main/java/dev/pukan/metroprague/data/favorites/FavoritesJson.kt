@@ -32,14 +32,27 @@ object FavoritesJson {
     )
 
     /** Returns null for missing or malformed data, and skips entries with an unknown line. */
-    fun decodeOrNull(value: String?): List<FavoriteKey>? {
+    fun decodeOrNull(value: String?): List<FavoriteKey>? =
+        parseOrNull<StoredFavoritesV1>(value)?.favorites?.toKeys()
+
+    /**
+     * Like [decodeOrNull], but also returns null unless the record states version 1 and has a list. Use it
+     * where the result replaces another copy, so that an incomplete record never counts as "no favorites".
+     */
+    fun decodeCompleteOrNull(value: String?): List<FavoriteKey>? =
+        parseOrNull<CompleteFavorites>(value)?.takeIf { it.version == 1 }?.favorites?.toKeys()
+
+    private inline fun <reified T> parseOrNull(value: String?): T? {
         if (value.isNullOrBlank()) return null
-        val stored = try {
-            json.decodeFromString<StoredFavoritesV1>(value)
+        return try {
+            json.decodeFromString<T>(value)
         } catch (_: SerializationException) {
-            return null
+            null
         }
-        return stored.favorites.mapNotNull { favorite ->
+    }
+
+    private fun List<StoredFavorite>.toKeys(): List<FavoriteKey> =
+        mapNotNull { favorite ->
             val line = Line.entries.firstOrNull { it.name == favorite.line }
                 ?: return@mapNotNull null
             FavoriteKey(
@@ -48,13 +61,19 @@ object FavoritesJson {
                 terminusStationId = favorite.terminusStationId,
             )
         }
-    }
 }
 
 @Serializable
 private data class StoredFavoritesV1(
     val version: Int = 1,
     val favorites: List<StoredFavorite> = emptyList(),
+)
+
+/** The same record without defaults, so a missing field is an error. */
+@Serializable
+private data class CompleteFavorites(
+    val version: Int,
+    val favorites: List<StoredFavorite>,
 )
 
 @Serializable

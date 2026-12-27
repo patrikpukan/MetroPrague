@@ -6,7 +6,6 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.android.gms.tasks.Tasks
 import com.google.android.gms.wearable.PutDataMapRequest
-import com.google.android.gms.wearable.PutDataRequest
 import com.google.android.gms.wearable.Wearable
 import dagger.hilt.android.EntryPointAccessors
 import dev.pukan.metroprague.data.favorites.FavoritesJson
@@ -29,10 +28,12 @@ class FavoritesSyncTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val entryPoint = EntryPointAccessors.fromApplication(context, SyncTestEntryPoint::class.java)
 
+    private var publishedUri: Uri? = null
+
     @After
     fun deletePublishedFavorites() {
-        val uri = Uri.Builder().scheme(PutDataRequest.WEAR_URI_SCHEME).path(FavoritesJson.SYNC_PATH).build()
-        Tasks.await(Wearable.getDataClient(context).deleteDataItems(uri))
+        // Only the test's own item, never one from a paired phone.
+        publishedUri?.let { Tasks.await(Wearable.getDataClient(context).deleteDataItems(it)) }
     }
 
     @Test
@@ -53,7 +54,7 @@ class FavoritesSyncTest {
         val request = PutDataMapRequest.create(FavoritesJson.SYNC_PATH).apply {
             dataMap.putString(FavoritesJson.SYNC_KEY, FavoritesJson.encode(favorites))
         }.asPutDataRequest().setUrgent()
-        Tasks.await(Wearable.getDataClient(context).putDataItem(request))
+        publishedUri = Tasks.await(Wearable.getDataClient(context).putDataItem(request)).uri
     }
 
     private fun assertPulled(expected: List<FavoriteKey>) = runBlocking {

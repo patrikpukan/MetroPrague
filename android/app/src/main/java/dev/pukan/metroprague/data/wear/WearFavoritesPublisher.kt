@@ -5,9 +5,9 @@ import android.util.Log
 import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
 import dagger.hilt.android.qualifiers.ApplicationContext
+import dev.pukan.metroprague.data.favorites.DataStoreFavoritesRepository
 import dev.pukan.metroprague.data.favorites.FavoritesJson
 import dev.pukan.metroprague.di.ApplicationScope
-import dev.pukan.metroprague.domain.repository.FavoritesRepository
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
@@ -24,12 +24,12 @@ import kotlinx.coroutines.launch
 @Singleton
 class WearFavoritesPublisher @Inject constructor(
     @param:ApplicationContext private val context: Context,
-    private val favoritesRepository: FavoritesRepository,
+    private val favoritesRepository: DataStoreFavoritesRepository,
     @param:ApplicationScope private val scope: CoroutineScope,
 ) {
     fun start() {
         scope.launch {
-            favoritesRepository.favorites.distinctUntilChanged().collect { favorites ->
+            favoritesRepository.savedFavorites.distinctUntilChanged().collect { favorites ->
                 val request = PutDataMapRequest.create(FavoritesJson.SYNC_PATH).apply {
                     dataMap.putString(FavoritesJson.SYNC_KEY, FavoritesJson.encode(favorites))
                 }.asPutDataRequest().setUrgent()

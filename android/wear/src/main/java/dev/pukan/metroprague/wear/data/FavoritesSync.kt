@@ -28,32 +28,42 @@ class FavoritesSync @Inject constructor(
 
     /** Reads the last published list, in case the change event came before the app was installed. */
     suspend fun pull() {
-        try {
-            val uri = Uri.Builder().scheme(PutDataRequest.WEAR_URI_SCHEME).path(FavoritesJson.SYNC_PATH).build()
-            mutex.withLock {
-                val items = Wearable.getDataClient(context).getDataItems(uri).await()
-                try {
-                    items.firstOrNull()?.let { store(it) }
-                } finally {
-                    items.release()
-                }
+        keepingSavedOnFailure {
+            val items = Wearable.getDataClient(context).getDataItems(ANY_NODE_URI).await()
+            try {
+                items.firstOrNull()?.let { store(it) }
+            } finally {
+                items.release()
             }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (exception: Exception) {
-            Log.w(TAG, "Could not read favorites from the phone; keeping the saved ones", exception)
         }
     }
 
-    suspend fun save(item: DataItem) = mutex.withLock { store(item) }
+    suspend fun save(item: DataItem) = keepingSavedOnFailure { store(item) }
 
     /** Unreadable data keeps the saved favorites instead of clearing them. */
     private suspend fun store(item: DataItem) {
         val json = DataMapItem.fromDataItem(item).dataMap.getString(FavoritesJson.SYNC_KEY)
-        FavoritesJson.decodeOrNull(json)?.let { favorites.replaceAll(it) }
+        FavoritesJson.decodeCompleteOrNull(json)?.let { favorites.replaceAll(it) }
+    }
+
+    private suspend fun keepingSavedOnFailure(update: suspend () -> Unit) {
+        try {
+            mutex.withLock { update() }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (exception: Exception) {
+            Log.w(TAG, "Could not update the favorites from the phone; keeping the saved ones", exception)
+        }
     }
 
     private companion object {
         const val TAG = "FavoritesSync"
+
+        /** The host of an item's URI is the node that published it, here the phone, so match any. */
+        val ANY_NODE_URI: Uri = Uri.Builder()
+            .scheme(PutDataRequest.WEAR_URI_SCHEME)
+            .authority("*")
+            .path(FavoritesJson.SYNC_PATH)
+            .build()
     }
 }

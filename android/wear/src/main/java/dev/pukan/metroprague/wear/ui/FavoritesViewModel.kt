@@ -8,12 +8,12 @@ import dev.pukan.metroprague.domain.model.Line
 import dev.pukan.metroprague.domain.model.resolve
 import dev.pukan.metroprague.domain.repository.DepartureRepository
 import dev.pukan.metroprague.domain.repository.FavoritesRepository
-import dev.pukan.metroprague.domain.repository.MetroDataRepository
 import dev.pukan.metroprague.domain.repository.StationRepository
 import dev.pukan.metroprague.ui.model.DepartureDisplay
 import dev.pukan.metroprague.ui.model.FollowingDepartureDisplay
 import dev.pukan.metroprague.ui.model.nextDepartures
 import dev.pukan.metroprague.wear.data.FavoritesSync
+import dev.pukan.metroprague.wear.data.StationDownloader
 import dev.pukan.metroprague.wear.widget.WidgetRefresher
 import java.time.Clock
 import java.time.Instant
@@ -55,7 +55,7 @@ class FavoritesViewModel @Inject constructor(
     private val favoritesRepository: FavoritesRepository,
     stationRepository: StationRepository,
     departureRepository: DepartureRepository,
-    private val metroDataRepository: MetroDataRepository,
+    private val stationDownloader: StationDownloader,
     private val favoritesSync: FavoritesSync,
     private val widgetRefresher: WidgetRefresher,
     private val clock: Clock,
@@ -128,7 +128,7 @@ class FavoritesViewModel @Inject constructor(
     private suspend fun refresh(stationIds: Set<String>) {
         isRefreshing.value = true
         try {
-            metroDataRepository.refreshStations(stationIds)
+            stationDownloader.download(stationIds)
         } finally {
             isRefreshing.value = false
         }

@@ -22,17 +22,10 @@ data class WidgetDeparture(
     val secondsUntil: Int,
     val headsign: String,
     val status: Status = Status.Running,
+    /** The widget moves on to the next departure after this second. */
+    val shownUntil: Int = secondsUntil,
 ) {
     enum class Status { Running, AtStation, Cancelled }
-
-    /** The widget moves on to the next departure after this second. */
-    val shownUntil: Int
-        get() = if (status == Status.AtStation) maxOf(secondsUntil, AT_STATION_SECONDS) else secondsUntil
-
-    private companion object {
-        /** A document is not updated when the train leaves, so assume a normal stop. */
-        const val AT_STATION_SECONDS = 20
-    }
 }
 
 /**
@@ -46,17 +39,21 @@ fun ResolvedFavorite.widgetState(board: DepartureBoard, now: Instant): WidgetSta
     } else {
         (BOARD_FRESH_SECONDS - Duration.between(fetchedAt, now).seconds).toInt().coerceIn(0, BOARD_FRESH_SECONDS)
     }
+    // Counted from the download that saw the train, so a later document does not bring it back.
+    val stopEnds = Duration.between(now, fetchedAt ?: now).seconds.toInt() + AT_STATION_SECONDS
     val departures = board.forDirection(direction).distinctBy { it.tripId }.map { departure ->
+        val secondsUntil = Duration.between(now, departure.effectiveTime).seconds.toInt()
         WidgetDeparture(
-            secondsUntil = Duration.between(now, departure.effectiveTime).seconds.toInt(),
+            secondsUntil = secondsUntil,
             headsign = departure.headsign,
             status = when {
                 departure.isCanceled -> WidgetDeparture.Status.Cancelled
                 departure.isAtStop -> WidgetDeparture.Status.AtStation
                 else -> WidgetDeparture.Status.Running
             },
+            shownUntil = if (departure.isAtStop) maxOf(secondsUntil, stopEnds) else secondsUntil,
         )
-    }
+    }.filter { it.shownUntil >= 0 }
     // Everything that leaves while the board is fresh, plus the two shown when it expires.
     val needed = departures.count { it.shownUntil < freshForSeconds } + 2
     return WidgetState(
@@ -68,6 +65,9 @@ fun ResolvedFavorite.widgetState(board: DepartureBoard, now: Instant): WidgetSta
         departures = departures.take(needed),
     )
 }
+
+/** A document is not updated when the train leaves, so assume a normal stop. */
+private const val AT_STATION_SECONDS = 20
 
 /** Matches the five-minute rule in docs/product/features/metro-data-sync.md. */
 private const val BOARD_FRESH_SECONDS = 300

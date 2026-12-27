@@ -10,9 +10,12 @@ import dev.pukan.metroprague.domain.repository.FavoritesRepository
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.retryWhen
 
 @Singleton
 class DataStoreFavoritesRepository @Inject constructor(
@@ -32,6 +35,20 @@ class DataStoreFavoritesRepository @Inject constructor(
             }
             .map { preferences ->
                 decode(preferences[favoritesKey])
+            }
+
+    /**
+     * The favorites as really saved. Unlike [favorites], a failed read is retried and unreadable data is
+     * skipped, so an empty list always means that there are no favorites.
+     */
+    val savedFavorites: Flow<List<FavoriteKey>> =
+        dataStore.data
+            .retryWhen { exception, _ ->
+                (exception is IOException).also { if (it) delay(READ_RETRY_MILLIS) }
+            }
+            .mapNotNull { preferences ->
+                val saved = preferences[favoritesKey]
+                if (saved == null) emptyList() else FavoritesJson.decodeCompleteOrNull(saved)
             }
 
     override suspend fun add(key: FavoriteKey) {
@@ -89,4 +106,8 @@ class DataStoreFavoritesRepository @Inject constructor(
     private fun decode(value: String?): List<FavoriteKey> = FavoritesJson.decodeOrNull(value).orEmpty()
 
     private fun encode(favorites: List<FavoriteKey>): String = FavoritesJson.encode(favorites)
+
+    private companion object {
+        const val READ_RETRY_MILLIS = 60_000L
+    }
 }

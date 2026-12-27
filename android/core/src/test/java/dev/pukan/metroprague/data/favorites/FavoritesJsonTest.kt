@@ -20,4 +20,14 @@ class FavoritesJsonTest {
         assertNull(FavoritesJson.decodeOrNull(null))
         assertNull(FavoritesJson.decodeOrNull("not json"))
     }
+
+    @Test
+    fun `an incomplete or unknown record is not an empty list`() {
+        assertEquals(
+            emptyList<FavoriteKey>(),
+            FavoritesJson.decodeCompleteOrNull(FavoritesJson.encode(emptyList())),
+        )
+        listOf(null, "not json", "{}", """{"version":1}""", """{"favorites":[]}""", """{"version":2,"favorites":[]}""")
+            .forEach { assertNull(it, FavoritesJson.decodeCompleteOrNull(it)) }
+    }
 }
