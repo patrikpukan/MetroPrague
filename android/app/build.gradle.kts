@@ -82,6 +82,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":core"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.material)
     implementation(libs.androidx.lifecycle.runtime.ktx)
@@ -99,6 +100,7 @@ dependencies {
     implementation(libs.hilt.navigation.compose)
     implementation(libs.datastore.preferences)
     implementation(libs.datastore.core)
+    implementation(libs.play.services.wearable)
     ksp(libs.hilt.android.compiler)
 
     testImplementation(libs.junit)

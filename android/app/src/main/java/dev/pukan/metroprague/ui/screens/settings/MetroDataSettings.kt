@@ -52,7 +52,8 @@ internal fun MetroDataSettings(
         ) {
             Text(stringResource(R.string.settings_metro_data), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.settings_data_description), style = MaterialTheme.typography.bodyMedium)
-            if (status.reloadedAtMillis == null) {
+            val reloadedAtMillis = status.reloadedAtMillis
+            if (reloadedAtMillis == null) {
                 Text(stringResource(R.string.settings_data_not_loaded))
             } else {
                 Text(stringResource(
@@ -70,7 +71,7 @@ internal fun MetroDataSettings(
                 ))
                 Text(stringResource(
                     R.string.settings_data_last_reload,
-                    formatReloadTime(LocalContext.current, resources, status.reloadedAtMillis),
+                    formatReloadTime(LocalContext.current, resources, reloadedAtMillis),
                 ))
             }
             if (status.isReloading) {

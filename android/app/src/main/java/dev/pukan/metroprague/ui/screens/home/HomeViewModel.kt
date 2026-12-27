@@ -3,18 +3,13 @@ package dev.pukan.metroprague.ui.screens.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dev.pukan.metroprague.domain.model.Direction
 import dev.pukan.metroprague.domain.model.FavoriteKey
-import dev.pukan.metroprague.domain.model.Station
-import dev.pukan.metroprague.domain.model.directionsAt
-import dev.pukan.metroprague.domain.model.forDirection
+import dev.pukan.metroprague.domain.model.resolve
 import dev.pukan.metroprague.domain.repository.DepartureRepository
 import dev.pukan.metroprague.domain.repository.FavoritesRepository
 import dev.pukan.metroprague.domain.repository.MetroDataRepository
 import dev.pukan.metroprague.domain.repository.StationRepository
-import dev.pukan.metroprague.ui.model.DepartureDisplay
-import dev.pukan.metroprague.ui.model.toDisplay
-import dev.pukan.metroprague.ui.model.toFollowingDisplay
+import dev.pukan.metroprague.ui.model.nextDepartures
 import java.time.Clock
 import java.time.Instant
 import javax.inject.Inject
@@ -48,7 +43,7 @@ class HomeViewModel @Inject constructor(
         favoritesRepository.favorites,
         stationRepository.getStations(),
     ) { favorites, stations ->
-        favorites.mapNotNull { key -> key.resolve(stations) }
+        favorites.mapNotNull { key -> stations.resolve(key) }
     }.flatMapLatest { resolvedFavorites ->
         if (resolvedFavorites.isEmpty()) {
             flowOf(HomeUiState(isLoading = false, favorites = emptyList()))
@@ -65,27 +60,15 @@ class HomeViewModel @Inject constructor(
                     isRefreshing = refreshing,
                     favorites = resolvedFavorites.map { favorite ->
                         val board = boardsByStationId.getValue(favorite.station.id)
-                        val matchingDepartures = board.forDirection(favorite.direction)
-                        val firstDeparture = matchingDepartures.firstOrNull()
-                        val secondDeparture = matchingDepartures.getOrNull(1)
+                        val departures = board.nextDepartures(favorite.direction, now, clock.zone)
                         FavoriteCardUiState(
                             key = favorite.key,
                             stationName = favorite.station.name,
                             lineLetter = favorite.direction.line.name,
                             lineColorHex = favorite.direction.line.colorHex,
-                            terminusName = firstDeparture?.headsign ?: favorite.direction.terminusName,
-                            nextDeparture = if (board.isStale) {
-                                DepartureDisplay.Stale
-                            } else if (board.isUnavailable) {
-                                DepartureDisplay.Unavailable
-                            } else {
-                                firstDeparture.toDisplay(now, clock.zone)
-                            },
-                            followingDeparture = if (board.isStale || board.isUnavailable) {
-                                null
-                            } else {
-                                secondDeparture?.toFollowingDisplay(now, clock.zone)
-                            },
+                            terminusName = departures.headsign ?: favorite.direction.terminusName,
+                            nextDeparture = departures.next,
+                            followingDeparture = departures.following,
                         )
                     },
                 )
@@ -133,18 +116,4 @@ class HomeViewModel @Inject constructor(
             }
         }
     }
-}
-
-private data class ResolvedFavorite(
-    val key: FavoriteKey,
-    val station: Station,
-    val direction: Direction,
-)
-
-private fun FavoriteKey.resolve(stations: List<Station>): ResolvedFavorite? {
-    val station = stations.firstOrNull { it.id == stationId } ?: return null
-    val direction = stations.directionsAt(station).firstOrNull {
-        it.line == line && it.terminusStationId == terminusStationId
-    } ?: return null
-    return ResolvedFavorite(key = this, station = station, direction = direction)
 }

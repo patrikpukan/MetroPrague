@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="departure_no_service">Žádné odjezdy</string>
+    <string name="departure_unavailable">Nedostupné</string>
+    <string name="departure_stale">Klepnutím aktualizujte</string>
+    <string name="departure_cancelled">Zrušeno</string>
+    <string name="departure_at_station">Ve stanici</string>
+    <string name="departure_now">Nyní</string>
+    <string name="departure_in_minutes">%1$d min</string>
+    <string name="departure_following">Další: %1$s</string>
+    <string name="direction_toward">Směr %1$s</string>
+    <string name="line_label">Linka %1$s</string>
+    <string name="refreshing">Aktualizuji…</string>
+    <string name="refresh">Aktualizovat</string>
+    <string name="favorites_title">Oblíbené</string>
+    <string name="favorites_empty_title">Zatím žádné oblíbené</string>
+    <string name="favorites_empty_body">Přidejte si oblíbené v aplikaci MetroPrague v telefonu. Zobrazí se tu samy.</string>
+    <string name="widget_label">Nejbližší odjezd</string>
+    <string name="widget_description">Nejbližší metro z jedné oblíbené stanice</string>
+    <string name="widget_station_title">Stanice ve widgetu</string>
+    <string name="widget_empty">Přidejte si oblíbené v telefonu</string>
+</resources>

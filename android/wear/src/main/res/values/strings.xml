@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">MetroPrague</string>
+    <string name="departure_countdown" translatable="false">%1$d:%2$02d</string>
+    <string name="departure_at_time" translatable="false">%1$02d:%2$02d</string>
+    <string name="departure_no_service">No service</string>
+    <string name="departure_unavailable">Unavailable</string>
+    <string name="departure_stale">Tap to refresh</string>
+    <string name="departure_cancelled">Cancelled</string>
+    <string name="departure_at_station">At station</string>
+    <string name="departure_now">Now</string>
+    <string name="departure_in_minutes">%1$d min</string>
+    <string name="departure_following">Next: %1$s</string>
+    <string name="direction_toward">To %1$s</string>
+    <string name="line_label">Line %1$s</string>
+    <string name="refreshing">Refreshing…</string>
+    <string name="refresh">Refresh</string>
+    <string name="favorites_title">Favorites</string>
+    <string name="favorites_empty_title">No favorites yet</string>
+    <string name="favorites_empty_body">Add favorites in MetroPrague on your phone. They appear here on their own.</string>
+    <string name="widget_label">Next departure</string>
+    <string name="widget_description">The next metro from one favorite station</string>
+    <string name="widget_station_title">Widget station</string>
+    <string name="widget_empty">Add favorites on your phone</string>
+</resources>

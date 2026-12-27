@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<wearwidget-provider
+    configIntentAction="dev.pukan.metroprague.wear.action.CONFIGURE_WIDGET"
+    description="@string/widget_description"
+    label="@string/widget_label"
+    preferredType="LARGE">
+    <container
+        previewImage="@drawable/widget_preview_small"
+        type="SMALL" />
+    <container
+        previewImage="@drawable/widget_preview_large"
+        type="LARGE" />
+</wearwidget-provider>
