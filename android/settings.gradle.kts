@@ -24,4 +24,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "MetroPrague"
 include(":app")
- 
+include(":core")
+include(":wear")

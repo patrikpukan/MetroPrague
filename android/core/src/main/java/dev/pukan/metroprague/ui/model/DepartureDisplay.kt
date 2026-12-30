@@ -1,9 +1,9 @@
 package dev.pukan.metroprague.ui.model
 
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.stringResource
-import dev.pukan.metroprague.R
 import dev.pukan.metroprague.domain.model.Departure
+import dev.pukan.metroprague.domain.model.DepartureBoard
+import dev.pukan.metroprague.domain.model.Direction
+import dev.pukan.metroprague.domain.model.forDirection
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
@@ -17,18 +17,6 @@ sealed interface DepartureDisplay {
     data object Now : DepartureDisplay
     data class Countdown(val minutes: Int, val seconds: Int) : DepartureDisplay
     data class AtTime(val hour: Int, val minute: Int) : DepartureDisplay
-}
-
-@Composable
-internal fun DepartureDisplay.label(): String = when (this) {
-    DepartureDisplay.NoService -> stringResource(R.string.departure_no_service)
-    DepartureDisplay.Unavailable -> stringResource(R.string.departure_unavailable)
-    DepartureDisplay.Stale -> stringResource(R.string.departure_stale)
-    DepartureDisplay.Cancelled -> stringResource(R.string.departure_cancelled)
-    DepartureDisplay.AtStation -> stringResource(R.string.departure_at_station)
-    DepartureDisplay.Now -> stringResource(R.string.departure_now)
-    is DepartureDisplay.Countdown -> stringResource(R.string.departure_countdown, minutes, seconds)
-    is DepartureDisplay.AtTime -> stringResource(R.string.departure_at_time, hour, minute)
 }
 
 fun Departure?.toDisplay(now: Instant, zone: ZoneId): DepartureDisplay {
@@ -60,15 +48,6 @@ sealed interface FollowingDepartureDisplay {
     data class AtTime(val hour: Int, val minute: Int) : FollowingDepartureDisplay
 }
 
-@Composable
-internal fun FollowingDepartureDisplay.label(): String = when (this) {
-    FollowingDepartureDisplay.Cancelled -> stringResource(R.string.departure_cancelled)
-    FollowingDepartureDisplay.AtStation -> stringResource(R.string.departure_at_station)
-    FollowingDepartureDisplay.Now -> stringResource(R.string.departure_now)
-    is FollowingDepartureDisplay.InMinutes -> stringResource(R.string.departure_in_minutes, minutes)
-    is FollowingDepartureDisplay.AtTime -> stringResource(R.string.departure_at_time, hour, minute)
-}
-
 fun Departure.toFollowingDisplay(now: Instant, zone: ZoneId): FollowingDepartureDisplay {
     if (isCanceled) return FollowingDepartureDisplay.Cancelled
     if (isAtStop) return FollowingDepartureDisplay.AtStation
@@ -84,4 +63,26 @@ fun Departure.toFollowingDisplay(now: Instant, zone: ZoneId): FollowingDeparture
         hour = localDeparture.hour,
         minute = localDeparture.minute,
     )
+}
+
+/** What a favorite shows for its direction: the next departure and, on a fresh board, the one after. */
+data class NextDepartures(
+    val next: DepartureDisplay,
+    val following: FollowingDepartureDisplay? = null,
+    /** The next train's own destination, which differs from the terminus for a short-turn trip. */
+    val headsign: String? = null,
+)
+
+fun DepartureBoard.nextDepartures(direction: Direction, now: Instant, zone: ZoneId): NextDepartures {
+    val matching = forDirection(direction).distinctBy { it.tripId }
+    val first = matching.firstOrNull()
+    return when {
+        isStale -> NextDepartures(DepartureDisplay.Stale, headsign = first?.headsign)
+        isUnavailable -> NextDepartures(DepartureDisplay.Unavailable, headsign = first?.headsign)
+        else -> NextDepartures(
+            next = first.toDisplay(now, zone),
+            following = matching.getOrNull(1)?.toFollowingDisplay(now, zone),
+            headsign = first?.headsign,
+        )
+    }
 }

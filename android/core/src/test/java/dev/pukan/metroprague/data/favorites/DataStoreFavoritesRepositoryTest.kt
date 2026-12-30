@@ -4,13 +4,18 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.preferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import dev.pukan.metroprague.domain.model.FavoriteKey
 import dev.pukan.metroprague.domain.model.Line
+import java.io.IOException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -153,6 +158,28 @@ class DataStoreFavoritesRepositoryTest {
         }
 
         assertEquals(emptyList<FavoriteKey>(), repository.favorites.first())
+    }
+
+    @Test
+    fun `saved favorites skip unreadable data and retry failed reads`() = testScope.runTest {
+        val key = stringPreferencesKey("favorites_v1")
+        var reads = 0
+        val failingOnce = object : DataStore<Preferences> {
+            override val data = flow {
+                if (reads++ == 0) throw IOException("disk")
+                emit(preferencesOf(key to "not json"))
+                emit(preferencesOf(key to FavoritesJson.encode(listOf(muzeumToMotol))))
+                emit(emptyPreferences())
+            }
+
+            override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences) = error("unused")
+        }
+
+        assertEquals(
+            listOf(listOf(muzeumToMotol), emptyList()),
+            DataStoreFavoritesRepository(failingOnce).savedFavorites.toList(),
+        )
+        assertEquals(2, reads)
     }
 
     @Test

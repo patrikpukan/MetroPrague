@@ -14,7 +14,7 @@ modern, accessible interface. This document covers Android development and setup
 - Hilt for dependency injection (planned)
 - Gradle Kotlin DSL and a centralized version catalog
 
-The project currently compiles against Android API 36, targets API 36, and has a minimum supported
+The project currently compiles against Android API 37, targets API 36, and has a minimum supported
 SDK of API 36. App code targets Java 17; building it requires JDK 21, which the Gradle daemon is
 pinned to.
 
@@ -35,18 +35,20 @@ components with stable keys.
 
 ```text
 android/
-├── app/
-│   └── src/
-│       ├── main/          # Application code, manifest, and resources
-│       ├── test/          # JVM unit tests
-│       └── androidTest/   # Instrumentation and Compose UI tests
+├── app/                   # Phone app
+├── wear/                  # Wear OS app and widget
+├── core/                  # Data, domain models, and formatting used by both apps
 ├── gradle/
 │   └── libs.versions.toml # Dependency and plugin versions
 ├── build.gradle.kts
 └── settings.gradle.kts
 ```
 
-The Android application namespace and application ID are `dev.pukan.metroprague`.
+Each module has `src/main` for code and resources and `src/test` for JVM unit tests. `app` and `wear`
+also have instrumentation tests in `src/androidTest`.
+
+Both apps use the application ID `dev.pukan.metroprague`, which Google Play and the Wear OS Data Layer
+require. Their signing key must match too.
 
 ## Getting Started
 
@@ -70,7 +72,7 @@ Run Gradle commands from `android/`. From the repository root, prefix each comma
 ./gradlew assembleDebug
 ```
 
-Builds the debug APK.
+Builds the phone and watch debug APKs.
 
 ```bash
 ./gradlew test
@@ -79,7 +81,7 @@ Builds the debug APK.
 Runs JVM unit tests.
 
 ```bash
-./gradlew connectedAndroidTest
+./gradlew :app:connectedAndroidTest
 ```
 
 Runs instrumentation and Compose UI tests on a connected device or emulator.
@@ -107,9 +109,20 @@ them, the Play Console account owner can request an upload key reset.
 scripts/android.sh bundle
 ```
 
-Builds `app/build/outputs/bundle/release/app-release.aab` and checks that it is signed. Increase
-`versionCode` before each upload; Google Play rejects a number it has seen before. Without
+Builds `app/build/outputs/bundle/release/app-release.aab` for phones and
+`wear/build/outputs/bundle/release/wear-release.aab` for watches, and checks that both are signed.
+Increase each `versionCode` before an upload; Google Play rejects a number it has seen before. The two
+apps share one Play listing, so watch version codes start at 1000001 to stay apart from phone ones. Without
 `keystore.properties`, for example in CI, release builds still work but are unsigned.
+
+## Wear OS App
+
+The watch app shows the favorites saved on the phone and their next departures. Its widget shows one of
+them; choose which under **Widget station** at the end of the list. The widget is made for Wear OS 7. The
+rules are in [the Wear OS spec](../docs/product/features/wear-os.md).
+
+From the repository root, `scripts/android.sh install-wear` installs it on a watch or a Wear OS
+emulator. Favorites arrive only from a paired phone that runs the phone app, signed with the same key.
 
 ## Languages
 

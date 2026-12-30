@@ -6,7 +6,7 @@ iOS project scaffold (Xcode project, tab shell, CI) landed on 2026-11-13. iOS re
 
 Android was localized in Czech, Slovak, and German on 2026-12-24. iOS is English only.
 
-Last reviewed: 2026-12-24
+Last reviewed: 2026-12-27
 
 | Feature | Android | iOS | Last reviewed |
 | --- | --- | --- | --- |
@@ -16,3 +16,4 @@ Last reviewed: 2026-12-24
 | [Settings](features/settings.md) | done | done | 2026-12-24 |
 | [Metro data sync](features/metro-data-sync.md) | done | done | 2026-12-16 |
 | [Czech, Slovak, and German localization](features/settings.md#platform-native) | done | not started | 2026-12-24 |
+| [Wear OS app and widget](features/wear-os.md) | in progress | n/a | 2026-12-27 |

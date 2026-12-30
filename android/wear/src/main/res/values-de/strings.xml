@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="departure_no_service">Keine Abfahrten</string>
+    <string name="departure_unavailable">Nicht verfügbar</string>
+    <string name="departure_stale">Zum Aktualisieren tippen</string>
+    <string name="departure_cancelled">Fällt aus</string>
+    <string name="departure_at_station">Am Bahnsteig</string>
+    <string name="departure_now">Jetzt</string>
+    <string name="departure_in_minutes">%1$d min</string>
+    <string name="departure_following">Danach: %1$s</string>
+    <string name="direction_toward">Richtung %1$s</string>
+    <string name="line_label">Linie %1$s</string>
+    <string name="refreshing">Wird aktualisiert…</string>
+    <string name="refresh">Aktualisieren</string>
+    <string name="favorites_title">Favoriten</string>
+    <string name="favorites_empty_title">Noch keine Favoriten</string>
+    <string name="favorites_empty_body">Fügen Sie Favoriten in MetroPrague auf Ihrem Smartphone hinzu. Sie erscheinen hier automatisch.</string>
+    <string name="widget_label">Nächste Abfahrt</string>
+    <string name="widget_description">Die nächste Metro von einer Favoritenstation</string>
+    <string name="widget_station_title">Station im Widget</string>
+    <string name="widget_empty">Favoriten auf dem Smartphone hinzufügen</string>
+</resources>

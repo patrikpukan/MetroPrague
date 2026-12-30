@@ -6,30 +6,35 @@ This file covers the Android app in this directory. Repository-wide rules are in
 
 - The Android app uses Gradle Kotlin DSL (`build.gradle.kts`, `settings.gradle.kts`, and
   `gradle/libs.versions.toml` for the version catalog).
-- Source sets live under `app/src/main` with `AndroidManifest.xml` and `res/` for UI assets; Kotlin
-  sources will live in `app/src/main/java/dev/pukan/metroprague`.
-- Tests: JVM unit tests in `app/src/test/java/dev/pukan/metroprague`, instrumentation tests in
-  `app/src/androidTest/java/dev/pukan/metroprague`.
-- Generated outputs land in `app/build/`; keep this directory untracked. Keep local SDK paths and
-  secrets in `local.properties` (already gitignored).
+- Modules: `app` is the phone app, `wear` is the Wear OS app with its widget, and `core` holds what
+  both use (domain models, repositories, Golemio access, favorites storage, departure formatting, and
+  the launcher icon). `app` and `wear` never depend on each other. Keep `core` free of Compose UI.
+- Each module has `src/main`, JVM unit tests in `src/test`, and, for `app` and `wear`,
+  instrumentation tests in `src/androidTest`. Kotlin sources live in `java/dev/pukan/metroprague`;
+  watch code uses the `dev.pukan.metroprague.wear` package.
+- Generated outputs land in each module's `build/`; keep these directories untracked. Keep local
+  SDK paths and secrets in `local.properties` (already gitignored).
 
 ## Build, Test, and Development Commands
 
 - From the repository root, use `scripts/android.sh` (resolves `ANDROID_HOME` from the environment
   or `android/local.properties` automatically):
-    - `scripts/android.sh build` — compile the debug APK (`assembleDebug`).
+    - `scripts/android.sh build` — compile the phone and watch debug APKs (`assembleDebug`).
     - `scripts/android.sh test` — run JVM unit tests.
-    - `scripts/android.sh android-test` — run instrumentation tests on an attached/emulated device
-      (API 37.2).
-    - `scripts/android.sh install` — build and install the debug APK (`installDebug`) for
-      `dev.pukan.metroprague`.
-    - `scripts/android.sh bundle` — build the signed release bundle for Google Play. It needs the
-      owner's upload key; never create, print, or commit the key or `keystore.properties`.
+    - `scripts/android.sh android-test` — run the phone app's instrumentation tests on an
+      attached/emulated phone (API 37.2); `android-test-wear` does the same on a watch.
+    - `scripts/android.sh install` — build and install the phone debug APK; `install-wear` installs
+      the watch one. Both use the ID `dev.pukan.metroprague`. Set `ANDROID_SERIAL` when both a phone
+      and a watch are connected.
+    - `scripts/android.sh bundle` — build the signed phone and watch release bundles for Google Play.
+      It needs the owner's upload key; never create, print, or commit the key or
+      `keystore.properties`.
     - `scripts/android.sh logs` — stream `adb logcat` filtered to `dev.pukan.metroprague`.
     - `scripts/android.sh adb ...` — run `adb` with SDK `platform-tools` on `PATH`.
     - `scripts/android.sh clean` — remove build outputs if you hit cache issues.
 - Or sync/build in Android Studio, or run `./gradlew assembleDebug`, `./gradlew test`,
-  `./gradlew connectedAndroidTest`, `./gradlew installDebug`, and `./gradlew clean` from `android/`.
+  `./gradlew :app:connectedAndroidTest`, `./gradlew :app:installDebug`, and `./gradlew clean`
+  from `android/`.
 - The project compiles against API 37, targets/requires API 36 (`minSdk`/`targetSdk`), and pins the
   Gradle daemon to JDK 21.
 - If `./gradlew` fails with `Operation not permitted` under `~/.gradle/`, the agent command sandbox
@@ -127,6 +132,14 @@ remain the compile and test gates.
 
 - From `android/`, ensure `./gradlew assembleDebug` succeeds for code changes.
 - Keep lint warnings minimal and avoid introducing deprecated APIs.
+
+## Wear OS
+
+- Use the `wear-compose-m3` skill for watch screens and the `wear-widgets` skill for the widget.
+- To add the widget on an emulator, swipe left from the watch face, long-press the widget, and press
+  the plus button. The list hides widgets that are already added.
+- The widget is drawn by the system, which supports only part of the Remote Compose API. Check every
+  widget change on an emulator; previews and unit tests do not show what the host leaves out.
 
 ## Jetpack Compose Expert
 

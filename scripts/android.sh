@@ -97,20 +97,23 @@ create_upload_key() {
 }
 
 build_signed_bundle() {
-    local bundle="${ANDROID_DIR}/app/build/outputs/bundle/release/app-release.aab" verification
+    local module bundle verification
     if [[ ! -f "${KEYSTORE_PROPERTIES}" ]]; then
         echo "No upload key. Run scripts/android.sh create-upload-key first." >&2
         exit 1
     fi
     configure_sdk_env
     "${ANDROID_DIR}/gradlew" -p "${ANDROID_DIR}" bundleRelease "$@"
-    # jarsigner succeeds for unsigned files too, so check what it says.
-    verification="$(LC_ALL=C jarsigner -J-Duser.language=en -verify "${bundle}")"
-    if [[ "${verification}" != *"jar verified."* ]]; then
-        echo "The bundle is not signed: ${bundle}" >&2
-        exit 1
-    fi
-    echo "Signed bundle: ${bundle}"
+    for module in app wear; do
+        bundle="${ANDROID_DIR}/${module}/build/outputs/bundle/release/${module}-release.aab"
+        # jarsigner succeeds for unsigned files too, so check what it says.
+        verification="$(LC_ALL=C jarsigner -J-Duser.language=en -verify "${bundle}")"
+        if [[ "${verification}" != *"jar verified."* ]]; then
+            echo "The bundle is not signed: ${bundle}" >&2
+            exit 1
+        fi
+        echo "Signed bundle: ${bundle}"
+    done
 }
 
 usage() {
@@ -118,18 +121,23 @@ usage() {
 Usage: scripts/android.sh <command> [args...]
 
 Commands:
-  build          Compile the debug APK (assembleDebug)
+  build          Compile the phone and watch debug APKs (assembleDebug)
   test           Run JVM unit tests
-  android-test   Run instrumentation tests on a connected/emulated device
-  install        Build and install the debug APK (installDebug)
+  android-test   Run the phone app's instrumentation tests on a connected/emulated phone
+  android-test-wear
+                 Run the watch app's instrumentation tests on a connected/emulated watch
+  install        Build and install the phone debug APK
+  install-wear   Build and install the watch debug APK
   create-upload-key
                  Create the Google Play upload key (once; asks for a password)
-  bundle         Build the signed release bundle for Google Play
+  bundle         Build the signed phone and watch release bundles for Google Play
   clean          Remove Gradle build outputs
   logs           Stream logcat for dev.pukan.metroprague (pass extra adb logcat flags)
   adb [args...]  Run adb with the resolved Android SDK platform-tools on PATH
   env            Print resolved ANDROID_HOME and adb path
   help           Show this message
+
+With a phone and a watch connected, choose one by setting ANDROID_SERIAL.
 
 Note: Launch, interact with, and screenshot emulators through T3 device tools
 (device_open / agent-device), not via adb.
@@ -152,11 +160,19 @@ case "${cmd}" in
         ;;
     android-test)
         configure_sdk_env
-        exec "${ANDROID_DIR}/gradlew" -p "${ANDROID_DIR}" connectedAndroidTest "$@"
+        exec "${ANDROID_DIR}/gradlew" -p "${ANDROID_DIR}" :app:connectedAndroidTest "$@"
+        ;;
+    android-test-wear)
+        configure_sdk_env
+        exec "${ANDROID_DIR}/gradlew" -p "${ANDROID_DIR}" :wear:connectedAndroidTest "$@"
         ;;
     install)
         configure_sdk_env
-        exec "${ANDROID_DIR}/gradlew" -p "${ANDROID_DIR}" installDebug "$@"
+        exec "${ANDROID_DIR}/gradlew" -p "${ANDROID_DIR}" :app:installDebug "$@"
+        ;;
+    install-wear)
+        configure_sdk_env
+        exec "${ANDROID_DIR}/gradlew" -p "${ANDROID_DIR}" :wear:installDebug "$@"
         ;;
     create-upload-key)
         create_upload_key
