@@ -35,8 +35,8 @@ This file covers the Android app in this directory. Repository-wide rules are in
 - Or sync/build in Android Studio, or run `./gradlew assembleDebug`, `./gradlew test`,
   `./gradlew :app:connectedAndroidTest`, `./gradlew :app:installDebug`, and `./gradlew clean`
   from `android/`.
-- The project compiles against API 37, targets/requires API 36 (`minSdk`/`targetSdk`), and pins the
-  Gradle daemon to JDK 21.
+- The project compiles against and targets API 37 (`compileSdk`/`targetSdk`), requires API 36
+  (`minSdk`), and pins the Gradle daemon to JDK 21.
 - If `./gradlew` fails with `Operation not permitted` under `~/.gradle/`, the agent command sandbox
   is the cause. Run the command outside it.
 

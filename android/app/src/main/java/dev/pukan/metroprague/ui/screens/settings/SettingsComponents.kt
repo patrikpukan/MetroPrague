@@ -104,14 +104,14 @@ fun SettingsGroup(
                         ),
                     ) {
                         ListItem(
-                            headlineContent = { Text(item.title) },
                             leadingContent = {
                                 Icon(imageVector = item.icon, contentDescription = null)
                             },
                             supportingContent = { Text(item.summary) },
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                            tonalElevation = 0.dp,
-                        )
+                        ) {
+                            Text(item.title)
+                        }
                     }
                 }
             }
