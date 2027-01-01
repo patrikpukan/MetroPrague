@@ -17,7 +17,7 @@ android {
     defaultConfig {
         applicationId = "dev.pukan.metroprague"
         minSdk = 36
-        targetSdk = 36
+        targetSdk = 37
         // Google Play needs a different version code for each form factor of one application ID.
         versionCode = 1_000_001
         versionName = "1.0.0"

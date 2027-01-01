@@ -14,7 +14,7 @@ modern, accessible interface. This document covers Android development and setup
 - Hilt for dependency injection (planned)
 - Gradle Kotlin DSL and a centralized version catalog
 
-The project currently compiles against Android API 37, targets API 36, and has a minimum supported
+The project currently compiles against and targets Android API 37, and has a minimum supported
 SDK of API 36. App code targets Java 17; building it requires JDK 21, which the Gradle daemon is
 pinned to.
 
@@ -55,7 +55,7 @@ require. Their signing key must match too.
 ### Requirements
 
 - A recent Android Studio release
-- Android SDK 36
+- Android SDK 37
 - JDK 21 (runs Gradle; the app itself targets Java 17)
 - An API 36 emulator or physical device for instrumentation tests
 

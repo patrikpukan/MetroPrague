@@ -58,7 +58,7 @@ fun LineFilterButtonGroup(
             checked = selectedLine == null,
             onClick = { onLineFilterChange(null) },
             shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
-            colors = ToggleButtonDefaults.toggleButtonColors(),
+            colors = ToggleButtonDefaults.colors(),
             label = stringResource(R.string.search_filter_all),
             accessibilityLabel = stringResource(R.string.search_filter_all),
             testTag = "LineFilter_All",
@@ -74,7 +74,7 @@ fun LineFilterButtonGroup(
                 } else {
                     ButtonGroupDefaults.connectedMiddleButtonShapes()
                 },
-                colors = ToggleButtonDefaults.toggleButtonColors(
+                colors = ToggleButtonDefaults.colors(
                     checkedContainerColor = lineColor,
                     checkedContentColor = line.contentColor(),
                 ),
